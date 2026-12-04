@@ -1,0 +1,4 @@
+build/
+demo-output/
+dotnet/**/bin/
+dotnet/**/obj/
