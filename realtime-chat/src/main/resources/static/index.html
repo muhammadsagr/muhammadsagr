@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>دردشة لحظية</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Screen 1: choose a name -->
+<main id="login-screen" class="login">
+    <form id="login-form" class="login-card" autocomplete="off">
+        <h1>دردشة لحظية</h1>
+        <p class="muted">خادم Java (Spring Boot و WebSocket) وواجهة JavaScript</p>
+        <label for="username">اسمك في الغرفة</label>
+        <input id="username" maxlength="20" placeholder="مثال: محمد" required>
+        <button type="submit" id="join-btn">دخول</button>
+        <p id="login-error" class="error" role="alert"></p>
+    </form>
+</main>
+
+<!-- Screen 2: the chat room -->
+<div id="chat-screen" class="chat hidden">
+    <header class="chat-header">
+        <div>
+            <h2>الغرفة العامة</h2>
+            <span id="status" class="status">جارٍ الاتصال…</span>
+        </div>
+        <button id="leave-btn" class="secondary" type="button">خروج</button>
+    </header>
+
+    <aside class="sidebar">
+        <h3>المتصلون الآن <span id="user-count" class="badge">0</span></h3>
+        <ul id="user-list"></ul>
+    </aside>
+
+    <section class="messages-pane">
+        <ul id="messages" aria-live="polite"></ul>
+        <div id="typing" class="typing"></div>
+        <form id="message-form" class="composer" autocomplete="off">
+            <input id="message-input" maxlength="1000" placeholder="اكتب رسالتك…" disabled>
+            <button type="submit" id="send-btn" disabled>إرسال</button>
+        </form>
+    </section>
+</div>
+
+<div id="toast" class="toast hidden" role="alert"></div>
+
+<!-- STOMP client, served by the Java app from a WebJar (no internet needed) -->
+<script src="/webjars/stomp__stompjs/bundles/stomp.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
