@@ -8,18 +8,10 @@
     <AssemblyName>mediastudio</AssemblyName>
     <RootNamespace>MediaStudio</RootNamespace>
     <InvariantGlobalization>true</InvariantGlobalization>
-    <!-- Where CMake put the native library (override with -p:NativeBuildDir=...). -->
-    <NativeBuildDir Condition="'$(NativeBuildDir)' == ''">$(MSBuildProjectDirectory)/../../build</NativeBuildDir>
   </PropertyGroup>
 
-  <!-- Copy the C/C++ library next to the app so P/Invoke finds it. -->
   <ItemGroup>
-    <None Include="$(NativeBuildDir)/libmediacore.so" Condition="Exists('$(NativeBuildDir)/libmediacore.so')"
-          Link="libmediacore.so" CopyToOutputDirectory="PreserveNewest" Visible="false" />
-    <None Include="$(NativeBuildDir)/libmediacore.dylib" Condition="Exists('$(NativeBuildDir)/libmediacore.dylib')"
-          Link="libmediacore.dylib" CopyToOutputDirectory="PreserveNewest" Visible="false" />
-    <None Include="$(NativeBuildDir)/mediacore.dll" Condition="Exists('$(NativeBuildDir)/mediacore.dll')"
-          Link="mediacore.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <ProjectReference Include="../MediaStudio.Core/MediaStudio.Core.csproj" />
   </ItemGroup>
 
 </Project>

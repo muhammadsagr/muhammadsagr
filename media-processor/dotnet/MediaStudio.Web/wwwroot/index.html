@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MediaStudio — استوديو الصور والفيديو</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%2314b8a6'/><path d='M16 2a14 14 0 0 1 0 28z' fill='%230f172a'/></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <div>
+        <h1>MediaStudio</h1>
+        <p>نواة <b>C</b> · محرّك <b>C++</b> · خادم <b>C#</b></p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-tab="image">الصور</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="video">الفيديو</button>
+    </nav>
+    <span class="version" id="version"></span>
+  </header>
+
+  <main>
+    <!-- ============================== IMAGE ============================== -->
+    <section class="panel" id="panel-image">
+      <aside class="controls" id="image-controls">
+        <template id="controls-template">
+          <div class="block">
+            <h2>أنماط جاهزة</h2>
+            <div class="presets" data-presets></div>
+          </div>
+          <div class="block grow">
+            <div class="block-head">
+              <h2>سلسلة الفلاتر</h2>
+              <button class="link" data-clear type="button">مسح الكل</button>
+            </div>
+            <ol class="chain" data-chain></ol>
+            <p class="empty-chain" data-empty>لا فلاتر بعد. اختر نمطاً أو أضف فلتراً.</p>
+            <div class="add-row">
+              <select data-add aria-label="فلتر جديد"></select>
+              <button type="button" class="ghost" data-add-btn>إضافة</button>
+            </div>
+          </div>
+          <label class="field">
+            <span>السلسلة كنص <small>(يمكن تعديلها مباشرة)</small></span>
+            <input data-pipeline dir="ltr" spellcheck="false" autocomplete="off" placeholder="grayscale,blur:2">
+          </label>
+        </template>
+        <div data-editor></div>
+        <div class="actions">
+          <label class="inline">صيغة الحفظ
+            <select id="img-format"></select>
+          </label>
+          <button class="primary" id="img-download" type="button" disabled>تنزيل الصورة</button>
+        </div>
+      </aside>
+
+      <div class="stage">
+        <label class="drop" id="img-drop">
+          <input type="file" id="img-file" accept="image/*" hidden>
+          <span class="drop-icon" aria-hidden="true">🖼️</span>
+          <strong>اسحب صورة إلى هنا</strong>
+          <span>أو اضغط للاختيار — PNG، JPG، WEBP، BMP…</span>
+          <button type="button" class="ghost small" id="img-sample">جرّب صورة نموذجية</button>
+        </label>
+
+        <div class="viewer" id="img-viewer" hidden>
+          <div class="toolbar">
+            <span class="file-name" id="img-name"></span>
+            <span class="status" id="img-status" role="status"></span>
+            <button type="button" class="ghost small" id="img-replace">صورة أخرى</button>
+          </div>
+          <div class="compare-wrap">
+            <div class="compare" id="img-compare" dir="ltr">
+              <img id="img-before" alt="الصورة الأصلية">
+              <img id="img-after" class="after" alt="الصورة بعد المعالجة">
+              <div class="divider" id="img-divider"><span></span></div>
+              <span class="tag tag-before">قبل</span>
+              <span class="tag tag-after">بعد</span>
+              <input type="range" id="img-split" min="0" max="100" value="50" aria-label="مقارنة قبل وبعد">
+              <div class="busy" id="img-busy" hidden><i></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== VIDEO ============================== -->
+    <section class="panel" id="panel-video" hidden>
+      <aside class="controls" id="video-controls">
+        <div data-editor></div>
+        <div class="actions">
+          <button class="primary" id="vid-start" type="button" disabled>ابدأ معالجة الفيديو</button>
+        </div>
+      </aside>
+
+      <div class="stage">
+        <label class="drop" id="vid-drop">
+          <input type="file" id="vid-file" accept="video/*,.mkv" hidden>
+          <span class="drop-icon" aria-hidden="true">🎬</span>
+          <strong>اسحب فيديو إلى هنا</strong>
+          <span>أو اضغط للاختيار — MP4، MOV، MKV، WEBM… والصوت يبقى كما هو</span>
+        </label>
+
+        <div class="viewer" id="vid-viewer" hidden>
+          <div class="toolbar">
+            <span class="file-name" id="vid-name"></span>
+            <span class="status" id="vid-status" role="status"></span>
+            <button type="button" class="ghost small" id="vid-replace">فيديو آخر</button>
+          </div>
+          <div class="videos">
+            <figure>
+              <figcaption>الأصل</figcaption>
+              <video id="vid-original" controls muted playsinline></video>
+            </figure>
+            <figure>
+              <figcaption id="vid-result-caption">معاينة الإطار الحالي</figcaption>
+              <img id="vid-preview" alt="معاينة الفلاتر على الإطار الحالي">
+              <video id="vid-result" controls playsinline hidden></video>
+            </figure>
+          </div>
+          <div class="progress" id="vid-progress" hidden>
+            <div class="bar"><i id="vid-bar"></i></div>
+            <span id="vid-progress-text"></span>
+            <button type="button" class="ghost small danger" id="vid-cancel">إلغاء</button>
+          </div>
+          <a class="primary button" id="vid-download" hidden>تنزيل الفيديو</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="alert" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

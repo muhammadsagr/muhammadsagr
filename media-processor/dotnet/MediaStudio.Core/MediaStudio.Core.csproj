@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Shared by the CLI and the web app: P/Invoke bindings, engine wrapper, presets. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>MediaStudio</RootNamespace>
+    <!-- Where CMake put the native library (override with -p:NativeBuildDir=...). -->
+    <NativeBuildDir Condition="'$(NativeBuildDir)' == ''">$(MSBuildProjectDirectory)/../../build</NativeBuildDir>
+  </PropertyGroup>
+
+  <!-- Copied next to every app that references this project. -->
+  <ItemGroup>
+    <None Include="$(NativeBuildDir)/libmediacore.so" Condition="Exists('$(NativeBuildDir)/libmediacore.so')"
+          Link="libmediacore.so" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(NativeBuildDir)/libmediacore.dylib" Condition="Exists('$(NativeBuildDir)/libmediacore.dylib')"
+          Link="libmediacore.dylib" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(NativeBuildDir)/mediacore.dll" Condition="Exists('$(NativeBuildDir)/mediacore.dll')"
+          Link="mediacore.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+</Project>
