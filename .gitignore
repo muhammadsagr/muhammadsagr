@@ -7,3 +7,7 @@ hr_data.csv
 # simple-workflow plugin artifacts (local-only; delete entries to share via git)
 .simple-workflow/
 .simple-workflow
+
+# AI company runtime data (database + agent workspace)
+.ai_company/
+.pytest_cache/

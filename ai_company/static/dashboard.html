@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نَواة AI — لوحة تحكم الشركة</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2330; --muted: #6b7280; --line: #e5e7eb;
+    --accent: #2f5bea; --accent-soft: #e8eefe; --ok: #18794e; --ok-soft: #e6f4ec;
+    --warn: #a15c07; --warn-soft: #fdf3e2; --bad: #b42318; --bad-soft: #fdecea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151c; --panel: #1a1f29; --ink: #e8eaf0; --muted: #9aa3b2; --line: #2a3140;
+      --accent: #7d9bff; --accent-soft: #1f2a4a; --ok: #4cc38a; --ok-soft: #15301f;
+      --warn: #f0b45a; --warn-soft: #33270f; --bad: #ff8a80; --bad-soft: #3a1a17;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.55 "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between;
+           padding: 16px 24px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  h1 { font-size: 20px; margin: 0; }
+  h1 small { color: var(--muted); font-weight: 400; font-size: 13px; margin-inline-start: 8px; }
+  h2 { font-size: 15px; margin: 0 0 12px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .chip { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .meter { width: 180px; height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .meter > i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .4s; }
+  main { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; padding: 16px 24px 40px; max-width: 1500px; margin: auto; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+  .span2 { grid-column: 1 / -1; }
+  form.goal { display: flex; gap: 10px; }
+  textarea { flex: 1; resize: vertical; min-height: 48px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line);
+             background: var(--bg); color: var(--ink); font: inherit; }
+  button { font: inherit; border: 0; border-radius: 8px; padding: 8px 16px; cursor: pointer; background: var(--accent); color: #fff; }
+  button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  button.deny { background: var(--bad); }
+  button.approve { background: var(--ok); }
+  button:disabled { opacity: .5; cursor: default; }
+  .depts { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+  .dept { border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .dept b { display: block; font-size: 13px; margin-bottom: 6px; }
+  .role { display: inline-block; font-size: 12px; padding: 2px 8px; margin: 2px; border-radius: 6px;
+          background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+  .role.head { font-weight: 600; color: var(--ink); }
+  .role.working { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); animation: pulse 1.2s infinite; }
+  .role.done { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+  @keyframes pulse { 50% { opacity: .55; } }
+  @media (prefers-reduced-motion: reduce) { .role.working { animation: none; } }
+  ul.tree, ul.tree ul { list-style: none; margin: 0; padding: 0; }
+  ul.tree ul { border-inline-start: 2px solid var(--line); margin-inline-start: 8px; padding-inline-start: 14px; }
+  ul.tree li { margin: 4px 0; }
+  .task { display: flex; gap: 8px; align-items: baseline; cursor: pointer; }
+  .st { font-size: 11px; padding: 1px 7px; border-radius: 99px; white-space: nowrap; }
+  .st.done { background: var(--ok-soft); color: var(--ok); }
+  .st.in_progress, .st.pending { background: var(--warn-soft); color: var(--warn); }
+  .st.failed, .st.blocked { background: var(--bad-soft); color: var(--bad); }
+  .muted { color: var(--muted); font-size: 13px; }
+  .feed { max-height: 420px; overflow: auto; font-size: 13px; }
+  .feed div { padding: 5px 0; border-bottom: 1px dashed var(--line); }
+  .feed code { color: var(--accent); }
+  .approval { border: 1px solid var(--warn); background: var(--warn-soft); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  .approval .row { display: flex; gap: 8px; margin-top: 8px; }
+  pre { white-space: pre-wrap; word-break: break-word; background: var(--bg); border: 1px solid var(--line);
+        border-radius: 8px; padding: 12px; margin: 0; max-height: 420px; overflow: auto; font: 13px/1.5 ui-monospace, Consolas, monospace; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tabs button { background: transparent; color: var(--muted); border: 1px solid var(--line); padding: 5px 12px; }
+  .tabs button.on { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td, th { text-align: start; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; }
+  td.num { font-variant-numeric: tabular-nums; direction: ltr; text-align: end; }
+  .files a { display: block; color: var(--accent); cursor: pointer; font-size: 13px; padding: 2px 0; direction: ltr; text-align: end; }
+  select { font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">نَواة AI <small>شركة كل موظفيها وكلاء ذكاء اصطناعي</small></h1>
+  <div class="chips">
+    <span class="chip" id="backend"></span>
+    <span class="chip" id="runstate"></span>
+    <span class="muted">الإنفاق:</span>
+    <div class="meter" title="ميزانية الذكاء الاصطناعي"><i id="meter"></i></div>
+    <span class="muted" id="spend" style="direction:ltr"></span>
+  </div>
+</header>
+
+<main>
+  <section class="panel span2">
+    <h2>🎯 أعطِ الشركة هدفاً</h2>
+    <form class="goal" id="goalForm">
+      <textarea id="goal" placeholder="مثال: أطلق تطبيقاً لتنظيم المذاكرة للطلاب، مع دراسة سوق وخطة تسويق وتقدير تكلفة"></textarea>
+      <button id="goBtn" type="submit">ابدأ</button>
+    </form>
+    <div class="muted" id="goalMsg" style="margin-top:6px"></div>
+  </section>
+
+  <section class="panel span2" id="approvalsPanel" hidden>
+    <h2>🔐 بانتظار موافقتك</h2>
+    <div id="approvals"></div>
+  </section>
+
+  <section class="panel">
+    <h2>🏢 الهيكل التنظيمي</h2>
+    <div class="depts" id="org"></div>
+  </section>
+
+  <section class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h2 style="margin:0">📋 لوحة المهام</h2>
+      <select id="runSel" aria-label="اختر التشغيل"></select>
+    </div>
+    <div id="goalText" class="muted" style="margin-bottom:8px"></div>
+    <ul class="tree" id="tasks"></ul>
+  </section>
+
+  <section class="panel">
+    <h2>📡 سجل النشاط</h2>
+    <div class="feed" id="feed"></div>
+  </section>
+
+  <section class="panel">
+    <div class="tabs" id="tabs">
+      <button data-tab="result" class="on">النتيجة</button>
+      <button data-tab="memory">الذاكرة المشتركة</button>
+      <button data-tab="files">الملفات</button>
+      <button data-tab="spend">الإنفاق</button>
+      <button data-tab="msgs">الرسائل</button>
+    </div>
+    <div id="tab-result"><pre id="result">لا توجد نتيجة بعد.</pre></div>
+    <div id="tab-memory" hidden><div class="feed" id="memory"></div></div>
+    <div id="tab-files" hidden><div class="files" id="files"></div><pre id="fileView" hidden></pre></div>
+    <div id="tab-spend" hidden><table id="spendTable"></table></div>
+    <div id="tab-msgs" hidden><div class="feed" id="msgs"></div></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const ST = {done:"منجزة", in_progress:"قيد العمل", pending:"بالانتظار", failed:"فشلت", blocked:"متوقفة"};
+let selectedRun = null, roles = {}, lastState = null;
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  return [r.status, await r.json()];
+}
+const post = (path, body) => api(path, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+const roleName = (id) => roles[id] ? roles[id].title_ar : id;
+const time = (t) => new Date(t * 1000).toLocaleTimeString("ar", {hour:"2-digit", minute:"2-digit", second:"2-digit"});
+
+function renderOrg(s) {
+  const org = s.org; roles = {};
+  org.roles.forEach(r => roles[r.id] = r);
+  $("title").innerHTML = `${esc(org.name_ar)} <small>شركة كل موظفيها وكلاء ذكاء اصطناعي · ${org.roles.length} موظفاً</small>`;
+  const working = new Set(s.tasks.filter(t => t.status === "in_progress").map(t => t.assignee));
+  const done = new Set(s.tasks.filter(t => t.status === "done").map(t => t.assignee));
+  const root = org.roles.find(r => !r.reports_to);
+  $("org").innerHTML = Object.entries(org.departments).map(([key, d]) => {
+    const rs = org.roles.filter(r => r.department === key);
+    const pills = rs.map(r => {
+      const head = r.reports_to === root.id || r.id === root.id;
+      const cls = working.has(r.id) ? "working" : done.has(r.id) ? "done" : "";
+      return `<span class="role ${head ? "head" : ""} ${cls}" title="${esc(r.title)} · effort: ${esc(r.effort)}">${esc(r.title_ar)}</span>`;
+    }).join("");
+    return `<div class="dept"><b>${esc(d.name_ar)}</b>${pills}</div>`;
+  }).join("");
+}
+
+function renderTasks(s) {
+  const run = s.runs.find(r => r.id === s.run_id);
+  $("goalText").textContent = run ? `الهدف: ${run.goal}` : "لم تبدأ أي مهمة بعد.";
+  const kids = {};
+  s.tasks.forEach(t => (kids[t.parent_id ?? 0] ||= []).push(t));
+  const walk = (pid) => (kids[pid] || []).map(t => `<li>
+      <div class="task" data-id="${t.id}"><span class="st ${esc(t.status)}">${ST[t.status] || esc(t.status)}</span>
+      <span><b>${esc(roleName(t.assignee))}</b> — ${esc(t.title)}</span></div>
+      ${kids[t.id] ? `<ul>${walk(t.id)}</ul>` : ""}</li>`).join("");
+  $("tasks").innerHTML = walk(0) || `<li class="muted">لا مهام.</li>`;
+  $("tasks").querySelectorAll(".task").forEach(el => el.onclick = () => {
+    const t = s.tasks.find(x => x.id == el.dataset.id);
+    showTab("result");
+    $("result").dataset.pinned = "1";
+    $("result").textContent = `#${t.id} ${roleName(t.assignee)} — ${t.title}\n\nالتعليمات:\n${t.description}\n\nالنتيجة:\n${t.result || "(لم تكتمل بعد)"}`;
+  });
+  const sel = $("runSel");
+  sel.innerHTML = s.runs.map(r => `<option value="${r.id}" ${r.id === s.run_id ? "selected" : ""}>#${r.id} · ${esc(r.goal.slice(0, 40))}</option>`).join("");
+  if (run && run.result && !$("result").dataset.pinned) $("result").textContent = run.result;
+}
+
+function renderFeed(s) {
+  const icon = (a) => a.startsWith("tool:delegate") ? "📨" : a.startsWith("tool:") ? "🔧" : a === "assigned" ? "📌"
+    : a.startsWith("task_done") ? "✅" : a.startsWith("approval") ? "🔐" : a.includes("error") || a.includes("failed") ? "⚠️" : "•";
+  $("feed").innerHTML = s.audit.map(a => `<div>${icon(a.action)} <span class="muted">${time(a.created_at)}</span>
+     <b>${esc(roleName(a.actor))}</b> <code>${esc(a.action)}</code> ${esc(a.detail.slice(0, 220))}</div>`).join("")
+     || `<div class="muted">لا نشاط بعد.</div>`;
+}
+
+function renderApprovals(s) {
+  const pending = s.approvals.filter(a => a.status === "pending");
+  $("approvalsPanel").hidden = pending.length === 0;
+  $("approvals").innerHTML = pending.map(a => `<div class="approval">
+      <b>#${a.id} · ${esc(roleName(a.requester))}</b> يطلب: ${esc(a.action)}
+      <div class="muted">${esc(a.details)}${a.amount_usd ? ` · المبلغ: $${a.amount_usd}` : ""}</div>
+      <div class="row"><button class="approve" data-id="${a.id}" data-d="approve">موافقة</button>
+      <button class="deny" data-id="${a.id}" data-d="deny">رفض</button></div></div>`).join("");
+  $("approvals").querySelectorAll("button").forEach(b => b.onclick = async () => {
+    b.disabled = true; await post(`/api/approvals/${b.dataset.id}`, {decision: b.dataset.d}); refresh();
+  });
+}
+
+function renderSide(s) {
+  $("memory").innerHTML = s.memory.map(m => `<div><b>${esc(m.key)}</b> <span class="muted">— ${esc(roleName(m.author))}</span><br>${esc(m.content)}</div>`).join("") || `<div class="muted">فارغة.</div>`;
+  $("msgs").innerHTML = s.messages.map(m => `<div><b>${esc(roleName(m.sender))}</b> ← <b>${esc(roleName(m.recipient))}</b>: ${esc(m.content)}</div>`).join("") || `<div class="muted">لا رسائل.</div>`;
+  const depName = (k) => (s.org.departments[k] || {}).name_ar || k;
+  $("spendTable").innerHTML = `<tr><th>القسم</th><th>الاستدعاءات</th><th>Tokens</th><th>التكلفة</th></tr>` +
+    s.usage.map(u => `<tr><td>${esc(depName(u.department))}</td><td class="num">${u.calls}</td>
+      <td class="num">${(u.input_tokens + u.output_tokens).toLocaleString()}</td><td class="num">$${u.cost_usd.toFixed(4)}</td></tr>`).join("");
+  const pct = Math.min(100, 100 * s.total_cost / s.budget);
+  $("meter").style.width = pct + "%";
+  $("spend").textContent = `$${s.total_cost.toFixed(4)} / $${s.budget.toFixed(2)}`;
+  $("backend").textContent = s.backend === "mock" ? "وضع تجريبي (بدون API)" : s.model;
+  $("runstate").textContent = s.running ? "⏳ الشركة تعمل الآن" : "جاهزة";
+  $("runstate").className = "chip " + (s.running ? "warn" : "ok");
+  $("goBtn").disabled = s.running;
+}
+
+async function refresh() {
+  try {
+    const [, s] = await api("/api/state" + (selectedRun ? `?run=${selectedRun}` : ""));
+    lastState = s;
+    renderOrg(s); renderTasks(s); renderFeed(s); renderApprovals(s); renderSide(s);
+  } catch (e) { $("runstate").textContent = "انقطع الاتصال"; }
+}
+
+function showTab(name) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  ["result","memory","files","spend","msgs"].forEach(t => $("tab-" + t).hidden = t !== name);
+  if (name === "files") loadFiles();
+}
+$("tabs").onclick = (e) => { if (e.target.dataset.tab) showTab(e.target.dataset.tab); };
+
+async function loadFiles() {
+  const [, d] = await api("/api/files");
+  $("files").innerHTML = d.files.map(f => `<a data-p="${esc(f)}">${esc(f)}</a>`).join("") || `<div class="muted">لا ملفات بعد.</div>`;
+  $("files").querySelectorAll("a").forEach(a => a.onclick = async () => {
+    const [, f] = await api("/api/file?path=" + encodeURIComponent(a.dataset.p));
+    $("fileView").hidden = false; $("fileView").textContent = f.content ?? f.error;
+  });
+}
+
+$("runSel").onchange = (e) => { selectedRun = e.target.value; delete $("result").dataset.pinned; refresh(); };
+$("goalForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const goal = $("goal").value.trim();
+  if (!goal) return;
+  const [code, d] = await post("/api/runs", {goal});
+  $("goalMsg").textContent = code === 202 ? "انطلقت الشركة في العمل ✨" : (d.error || "تعذر البدء");
+  if (code === 202) { $("goal").value = ""; selectedRun = null; }
+  setTimeout(refresh, 300);
+};
+
+refresh();
+setInterval(refresh, 1500);
+</script>
+</body>
+</html>
