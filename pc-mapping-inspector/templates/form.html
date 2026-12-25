@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="narrow">
+  <h1>{{ title }}</h1>
+  {% if intro %}<p>{{ intro }}</p>{% endif %}
+  <form method="post" class="stack">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <div><button class="{% if danger %}danger{% else %}primary{% endif %}">{{ submit }}</button></div>
+  </form>
+  {% if account %}
+  <p class="after"><a href="{% url 'users:password' account.pk %}">تعيين كلمة مرور جديدة</a></p>
+  {% elif object.pk and project.pk %}
+  <p class="after"><a class="danger-text" href="{% url 'projects:delete' project.pk %}">حذف المشروع</a></p>
+  {% endif %}
+</section>
+{% endblock %}

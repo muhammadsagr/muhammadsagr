@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}انتهت صلاحية النموذج{% endblock %}
+{% block content %}
+<div class="empty">
+  <h1>انتهت صلاحية النموذج</h1>
+  <p>لم يُحفظ شيء. حدّث الصفحة السابقة ثم أرسل النموذج مرة أخرى.</p>
+  <p><a href="{% url 'projects:list' %}">العودة إلى المشاريع</a></p>
+</div>
+{% endblock %}

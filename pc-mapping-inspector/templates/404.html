@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}الصفحة غير موجودة{% endblock %}
+{% block content %}
+<div class="empty">
+  <h1>الصفحة غير موجودة</h1>
+  <p>ربما حُذفت، أو أنك لست عضواً في المشروع الذي تتبعه.</p>
+  <p><a href="{% url 'projects:list' %}">العودة إلى المشاريع</a></p>
+</div>
+{% endblock %}

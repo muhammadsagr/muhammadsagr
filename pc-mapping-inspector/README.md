@@ -2,16 +2,54 @@
 
 توثيق وتحليل ملفات XML المصدّرة من Informatica PowerCenter، داخل الشبكة الداخلية ودون إنترنت.
 
-**الحالة:** اكتملت المرحلة 1 من 8، وهي نواة التحليل والنسب. لا توجد واجهة ويب بعد.
+**الحالة:** اكتملت المرحلتان 1 و2 من 8: نواة التحليل، ثم الحسابات والصلاحيات والمشاريع.
+رفع الملفات من الواجهة يأتي في المرحلة 3.
 
-## التشغيل
+## التشغيل للتطوير
 
-يتطلب Python 3.12.
+يتطلب Python 3.12 وPostgreSQL 16، أو Docker لتشغيل قاعدة البيانات.
 
 ```bash
 python3.12 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
+cp .env.example .env
+```
+
+املأ في `.env` قيمتي `SECRET_KEY` و`POSTGRES_PASSWORD`، واجعل `HTTPS_ONLY=false` و`DEBUG=true`
+للتطوير المحلي فقط. ثم:
+
+```bash
+docker compose up -d db
+set -a; . ./.env; set +a
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py createsuperuser
+.venv/bin/python manage.py runserver
+```
+
+الاختبارات تنشئ قاعدة مؤقتة على الخادم نفسه، فيحتاج مستخدم قاعدة البيانات صلاحية CREATEDB:
+
+```bash
 .venv/bin/python -m pytest
+```
+
+## الصلاحيات
+
+| الدور | النطاق | ما يستطيعه |
+|---|---|---|
+| Admin | عام (`is_superuser`) | المستخدمون والمشاريع والأعضاء، وكل المشاريع |
+| Editor | لكل مشروع | الرفع والتحليل والقواعد |
+| Viewer | لكل مشروع | العرض والتصدير |
+
+- كل صفحة تتطلب الدخول افتراضياً عبر `LoginRequiredMiddleware`.
+- كل View يخص مشروعاً يرث `ProjectAccessMixin` من `projects/access.py`، ومساره يحمل `project_id`.
+- غير العضو يحصل على 404، والعضو ذو الدور الأدنى على 403.
+- `tests/web/test_access.py` يمر على كل المسارات المسجلة، فيشمل أي صفحة تُضاف لاحقاً.
+
+لاستبدال المصادقة غيّر `AUTHENTICATION_BACKENDS`. تبقى الأدوار في التطبيق كما هي.
+
+## فحص ملف من سطر الأوامر
+
+```bash
 .venv/bin/python -m core tests/fixtures/customers.xml
 ```
 

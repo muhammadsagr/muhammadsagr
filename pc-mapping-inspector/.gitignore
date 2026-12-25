@@ -7,3 +7,5 @@ __pycache__/
 *.xml
 *.XML
 !tests/fixtures/*.xml
+
+staticfiles/

@@ -1,0 +1,36 @@
+{% load static %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ title }}{% endblock %} · PC Mapping Inspector</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'js/app.js' %}" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">انتقل إلى المحتوى</a>
+  <div class="progress" aria-hidden="true"></div>
+  {% if user.is_authenticated %}
+  <header class="topbar">
+    <a class="brand" href="{% url 'projects:list' %}"><bdi>PC Mapping Inspector</bdi></a>
+    <nav aria-label="الرئيسية">
+      <a href="{% url 'projects:list' %}">المشاريع</a>
+      {% if is_admin %}<a href="{% url 'users:list' %}">المستخدمون</a>{% endif %}
+    </nav>
+    <div class="account">
+      <bdi>{{ user.display_name }}</bdi>
+      {% if user.has_usable_password %}<a href="{% url 'password_change' %}">كلمة المرور</a>{% endif %}
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">خروج</button></form>
+    </div>
+  </header>
+  {% endif %}
+  <main id="main">
+    {% for message in messages %}
+    <p class="notice {{ message.tags }}" role="status">{{ message }}</p>
+    {% endfor %}
+    {% if project.pk %}{% include "partials/project_header.html" %}{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

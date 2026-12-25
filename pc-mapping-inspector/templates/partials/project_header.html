@@ -1,0 +1,13 @@
+<div class="project-header">
+  <p class="project-name"><bdi>{{ project.name }}</bdi></p>
+  <nav class="tabs" aria-label="صفحات المشروع">
+    {% url 'projects:dashboard' project.pk as dashboard %}
+    {% url 'projects:members' project.pk as members_url %}
+    {% url 'projects:update' project.pk as update_url %}
+    <a href="{{ dashboard }}"{% if request.path == dashboard %} aria-current="page"{% endif %}>اللوحة</a>
+    {% if is_admin %}
+    <a href="{{ members_url }}"{% if request.path == members_url %} aria-current="page"{% endif %}>الأعضاء</a>
+    <a href="{{ update_url }}"{% if request.path == update_url %} aria-current="page"{% endif %}>الإعدادات</a>
+    {% endif %}
+  </nav>
+</div>

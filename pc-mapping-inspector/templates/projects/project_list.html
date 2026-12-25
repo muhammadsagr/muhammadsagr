@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}المشاريع{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>المشاريع</h1>
+  {% if is_admin %}<a class="button primary" href="{% url 'projects:create' %}">إنشاء مشروع</a>{% endif %}
+</div>
+{% if object_list %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>المشروع</th><th>الوصف</th><th>الأعضاء</th><th>أُنشئ في</th></tr></thead>
+  <tbody>
+  {% for item in object_list %}
+    <tr>
+      <td><a href="{% url 'projects:dashboard' item.pk %}"><bdi>{{ item.name }}</bdi></a></td>
+      <td><bdi>{{ item.description|truncatechars:120|default:"—" }}</bdi></td>
+      <td>{{ item.member_count }}</td>
+      <td><span class="tech">{{ item.created_at|date:"Y-m-d" }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="empty">
+  <h2>لا توجد مشاريع</h2>
+  {% if is_admin %}<p>أنشئ مشروعاً ثم أضف أعضاءه.</p>
+  {% else %}<p>لست عضواً في أي مشروع. اطلب من مدير النظام إضافتك.</p>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

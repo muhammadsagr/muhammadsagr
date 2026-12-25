@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}تسجيل الدخول{% endblock %}
+{% block content %}
+<section class="narrow login">
+  <p class="brand"><bdi>PC Mapping Inspector</bdi></p>
+  <h1>تسجيل الدخول</h1>
+  <form method="post" class="stack">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div><button class="primary">دخول</button></div>
+  </form>
+  <p class="muted">الحسابات يُنشئها مدير النظام.</p>
+</section>
+{% endblock %}

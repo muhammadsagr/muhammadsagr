@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}طلب غير صالح{% endblock %}
+{% block content %}
+<div class="empty">
+  <h1>طلب غير صالح</h1>
+  <p>تعذرت قراءة الطلب. ارجع وحاول مرة أخرى.</p>
+  <p><a href="{% url 'projects:list' %}">العودة إلى المشاريع</a></p>
+</div>
+{% endblock %}

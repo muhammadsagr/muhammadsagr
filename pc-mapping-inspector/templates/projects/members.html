@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}أعضاء {{ project.name }}{% endblock %}
+{% block content %}
+<h1>أعضاء المشروع</h1>
+{% if members %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>المستخدم</th><th>الدور</th><th><span class="sr-only">إجراءات</span></th></tr></thead>
+  <tbody>
+  {% for member, role_form in members %}
+    <tr>
+      <td><bdi>{{ member.user.display_name }}</bdi>{% if not member.user.is_active %} <span class="muted">(موقوف)</span>{% endif %}</td>
+      <td>
+        <form method="post" class="inline" action="{% url 'projects:member_role' project.pk member.pk %}" aria-label="دور {{ member.user.display_name }}">
+          {% csrf_token %}{{ role_form.role }}<button>حفظ الدور</button>
+        </form>
+      </td>
+      <td>
+        <form method="post" class="inline" action="{% url 'projects:member_remove' project.pk member.pk %}">
+          {% csrf_token %}<button class="link danger-text">إزالة<span class="sr-only"> {{ member.user.display_name }}</span></button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty"><h2>لا يوجد أعضاء</h2><p>مدير النظام وحده يصل إلى المشروع حالياً.</p></div>
+{% endif %}
+<section class="narrow">
+  <h2>إضافة عضو</h2>
+  <form method="post" class="stack">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <div><button class="primary">إضافة العضو</button></div>
+  </form>
+</section>
+{% endblock %}

@@ -1,2 +1,4 @@
+Django==5.2.20
 lxml==6.2.1
 networkx==3.7
+psycopg[binary]==3.3.11

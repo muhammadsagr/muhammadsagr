@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }}{% endblock %}
+{% block content %}
+<h1>لوحة المشروع</h1>
+{% if project.description %}<p class="description"><bdi>{{ project.description|linebreaksbr }}</bdi></p>{% endif %}
+<div class="empty">
+  <h2>لا توجد ملفات بعد</h2>
+  <p>تظهر هنا أعداد الـ Mappings والمخالفات بعد إضافة رفع الملفات.</p>
+</div>
+{% endblock %}

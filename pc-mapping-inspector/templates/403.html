@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}لا تملك صلاحية لهذه الصفحة{% endblock %}
+{% block content %}
+<div class="empty">
+  <h1>لا تملك صلاحية لهذه الصفحة</h1>
+  <p>إذا كنت تحتاجها فاطلب من مدير النظام تعديل دورك.</p>
+  <p><a href="{% url 'projects:list' %}">العودة إلى المشاريع</a></p>
+</div>
+{% endblock %}
