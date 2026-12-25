@@ -71,6 +71,13 @@ select,.txt{background:var(--bg);border:1px solid var(--line);border-radius:9px;
 .name{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}
 .status{color:var(--mute);font-size:14px;margin-inline-start:auto}
 .status.err{color:var(--red)}
+.gal{display:flex;gap:8px;align-items:center;margin-bottom:12px;overflow-x:auto;padding-bottom:4px}
+.gal>span{color:var(--mute);font-size:14px;white-space:nowrap}
+.th{border:2px solid var(--line);border-radius:10px;padding:0;background:var(--bg);cursor:pointer;display:flex;flex-direction:column;align-items:center;flex:none;overflow:hidden}
+.th canvas{display:block;width:96px;height:64px}
+.th b{font-weight:400;font-size:13px;line-height:1.6;padding:1px 0 3px}
+.th:hover{border-color:var(--ink)}
+.th.on{border-color:var(--red)}
 .table{background:repeating-conic-gradient(var(--chk1) 0 25%,var(--chk2) 0 50%) 0 0/22px 22px;border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;justify-content:center;position:relative}
 .table.over{outline:2px dashed var(--red);outline-offset:-8px}
 .cmp{position:relative;display:inline-block;max-width:100%;line-height:0;user-select:none;border-radius:6px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.18)}
@@ -125,10 +132,11 @@ figure video,figure canvas{width:100%;display:block;border-radius:8px;background
     </aside>
     <div>
       <div class="bar-top">
-        <span class="name" id="i-name">صورة نموذجية</span>
+        <span class="name" id="i-name">غروب</span>
         <span class="status" id="i-status" role="status">جارٍ التحميل…</span>
         <label class="ghost" style="display:inline-flex;align-items:center">افتح صورة<input type="file" id="i-file" accept="image/*" hidden></label>
       </div>
+      <div class="gal" id="i-gal" role="group" aria-label="صور افتراضية"><span>صور افتراضية:</span></div>
       <div class="table" id="i-table">
         <div class="cmp" id="i-cmp" dir="ltr">
           <canvas id="i-before" aria-label="الصورة الأصلية"></canvas>
@@ -155,6 +163,7 @@ figure video,figure canvas{width:100%;display:block;border-radius:8px;background
         <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="14" width="40" height="36" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M46 28l12-8v24l-12-8z" fill="var(--red)"/></svg>
         <strong>اسحب فيديو إلى هنا</strong>
         <span>أو اضغط للاختيار. MP4 أو WEBM أو MOV، والصوت يبقى كما هو</span>
+        <button class="btn" type="button" id="v-sample" style="margin-top:10px">جرّب فيديو افتراضياً</button>
       </label>
       <div id="v-work" hidden>
         <div class="bar-top">
@@ -241,6 +250,95 @@ function makeEngine(x) {
 }
 const imports = { env: { emscripten_notify_memory_growth() {} } };
 const bytes = Uint8Array.from(atob(WASM), c => c.charCodeAt(0));
+
+// ---- built-in pictures, drawn at 1200×800 (t animates the video sample) ----
+const seeded = n => () => (n = n * 16807 % 2147483647) / 2147483647;
+const grad = (g, y0, y1, stops) => { const l = g.createLinearGradient(0, y0, 0, y1); stops.forEach((c, i) => l.addColorStop(i / (stops.length - 1), c)); return l; };
+const SCENES = {
+  sunset: ["غروب", (g, t = 0) => {
+    const r = seeded(9);
+    g.fillStyle = grad(g, 0, 800, ["#1d3b8f", "#f27a2a", "#ffe39a"]); g.fillRect(0, 0, 1200, 800);
+    g.fillStyle = "#fff"; for (let i = 0; i < 90; i++) g.fillRect(r() * 1200, r() * 260, 2, 2);
+    g.fillStyle = "#fff4cf"; g.beginPath(); g.arc(600, 470 + t * 20, 110, 0, 7); g.fill();
+    for (const [col, base, fq, amp] of [["#8a3413", 540, .006, 60], ["#4a170a", 620, .01, 48], ["#1f0b05", 700, .015, 34]]) {
+      g.fillStyle = col; g.beginPath(); g.moveTo(0, 800);
+      for (let x = 0; x <= 1200; x += 8) g.lineTo(x, base + Math.sin(x * fq) * amp + Math.cos(x * fq * 2.3) * amp / 3);
+      g.lineTo(1200, 800); g.fill();
+    }
+    for (let i = 0; i < 7; i++) { const x = 120 + i * 160 + r() * 40, y = 690 + r() * 30; g.fillStyle = "#120603"; g.fillRect(x - 3, y - 70, 6, 70); g.beginPath(); g.moveTo(x - 26, y - 40); g.lineTo(x, y - 120); g.lineTo(x + 26, y - 40); g.fill(); }
+  }],
+  city: ["مدينة ليلاً", (g, t = 0) => {
+    const r = seeded(21);
+    g.fillStyle = grad(g, 0, 560, ["#070b1f", "#1e2452", "#5b3f78"]); g.fillRect(0, 0, 1200, 560);
+    g.fillStyle = "#fff"; for (let i = 0; i < 140; i++) g.fillRect(r() * 1200, r() * 320, r() < .2 ? 3 : 2, 2);
+    g.fillStyle = "#f6f1d8"; g.beginPath(); g.arc(960, 140, 52, 0, 7); g.fill();
+    g.fillStyle = "#d9d2b0"; for (const [dx, dy, rr] of [[-14, -8, 10], [16, 12, 7], [4, 22, 5]]) { g.beginPath(); g.arc(960 + dx, 140 + dy, rr, 0, 7); g.fill(); }
+    const lit = [];
+    for (let x = -20; x < 1200;) {
+      const w = 60 + r() * 90, h = 150 + r() * 260, top = 560 - h;
+      g.fillStyle = ["#121632", "#181d40", "#0e1129"][Math.floor(r() * 3)]; g.fillRect(x, top, w, h);
+      for (let wy = top + 14; wy < 548; wy += 26) for (let wx = x + 10; wx < x + w - 14; wx += 20)
+        if (r() < .42) { const c = r() < .7 ? "#ffd27a" : "#9fd3ff"; g.fillStyle = c; g.fillRect(wx, wy, 10, 14); lit.push([wx, wy, c]); }
+      x += w + 4;
+    }
+    g.fillStyle = grad(g, 560, 800, ["#141a3d", "#04060f"]); g.fillRect(0, 560, 1200, 240);
+    g.globalAlpha = .35;
+    for (const [wx, wy, c] of lit) { g.fillStyle = c; g.fillRect(wx + Math.sin(wy * .1 + t * 6) * 4, 1120 - wy, 10, 5); }
+    g.globalAlpha = 1;
+  }],
+  flowers: ["حقل زهور", (g, t = 0) => {
+    const r = seeded(5);
+    g.fillStyle = grad(g, 0, 420, ["#5fb3ea", "#d4efff"]); g.fillRect(0, 0, 1200, 420);
+    g.fillStyle = "#fff6b8"; g.beginPath(); g.arc(190, 130, 70, 0, 7); g.fill();
+    g.fillStyle = "#fff"; for (const [cx, cy] of [[520, 110], [860, 170], [1080, 90]]) for (const [dx, dy, rr] of [[0, 0, 34], [36, -10, 42], [76, 4, 30]]) { g.beginPath(); g.arc(cx + dx + t * 30, cy + dy, rr, 0, 7); g.fill(); }
+    g.fillStyle = "#79c25a"; g.beginPath(); g.moveTo(0, 800); for (let x = 0; x <= 1200; x += 10) g.lineTo(x, 400 + Math.sin(x * .004) * 30); g.lineTo(1200, 800); g.fill();
+    g.fillStyle = "#4a9e3c"; g.beginPath(); g.moveTo(0, 800); for (let x = 0; x <= 1200; x += 10) g.lineTo(x, 470 + Math.sin(x * .007 + 1) * 24); g.lineTo(1200, 800); g.fill();
+    const fl = []; for (let i = 0; i < 150; i++) fl.push([r() * 1200, 470 + r() * 330, r()]);
+    fl.sort((a, b) => a[1] - b[1]);
+    for (const [x, y, k] of fl) {
+      const s = 6 + (y - 470) / 330 * 22, col = ["#e63946", "#ffb703", "#9b5de5", "#f15bb5", "#ffffff"][Math.floor(k * 5)];
+      g.strokeStyle = "#2f7a2a"; g.lineWidth = Math.max(1, s / 6); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + s * 2); g.stroke();
+      g.fillStyle = col; for (let p = 0; p < 6; p++) { g.beginPath(); g.ellipse(x + Math.cos(p) * s * .6, y + Math.sin(p) * s * .6, s * .55, s * .3, p, 0, 7); g.fill(); }
+      g.fillStyle = k > .5 ? "#ffd60a" : "#6b4f1d"; g.beginPath(); g.arc(x, y, s * .32, 0, 7); g.fill();
+    }
+  }],
+  sea: ["بحر", (g, t = 0) => {
+    g.fillStyle = grad(g, 0, 420, ["#3d8fd6", "#c4e8ff"]); g.fillRect(0, 0, 1200, 420);
+    g.fillStyle = "#fffbe0"; g.beginPath(); g.arc(900, 150, 60, 0, 7); g.fill();
+    g.fillStyle = "#fff"; for (const [cx, cy] of [[240 + t * 40, 120], [620 + t * 25, 80]]) for (const [dx, dy, rr] of [[0, 0, 30], [34, -12, 38], [70, 2, 28]]) { g.beginPath(); g.arc(cx + dx, cy + dy, rr, 0, 7); g.fill(); }
+    g.fillStyle = "#3e8a3a"; g.beginPath(); g.ellipse(1060, 425, 190, 55, 0, Math.PI, 0); g.fill();
+    g.strokeStyle = "#6b4423"; g.lineWidth = 10; g.beginPath(); g.moveTo(1050, 400); g.quadraticCurveTo(1060, 330, 1035, 270); g.stroke();
+    g.fillStyle = "#2e7d32"; for (let a = 0; a < 6; a++) { g.beginPath(); g.ellipse(1035 + Math.cos(a) * 40, 270 + Math.sin(a) * 14, 48, 12, a, 0, 7); g.fill(); }
+    g.fillStyle = grad(g, 420, 800, ["#1f78b4", "#0a3a63"]); g.fillRect(0, 420, 1200, 380);
+    g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 3;
+    for (let j = 0; j < 12; j++) { const y = 445 + j * 30; g.beginPath(); for (let x = 0; x <= 1200; x += 12) g.lineTo(x, y + Math.sin(x * .03 + j + t * 8) * (3 + j * .6)); g.stroke(); }
+    const bx = 160 + ((t * 260) % 900), by = 520 + Math.sin(t * 6) * 6;
+    g.fillStyle = "#7a3e1d"; g.beginPath(); g.moveTo(bx - 110, by); g.lineTo(bx + 110, by); g.lineTo(bx + 80, by + 40); g.lineTo(bx - 80, by + 40); g.fill();
+    g.fillStyle = "#4a2610"; g.fillRect(bx - 3, by - 190, 6, 190);
+    g.fillStyle = "#fff"; g.beginPath(); g.moveTo(bx + 6, by - 180); g.lineTo(bx + 100, by - 14); g.lineTo(bx + 6, by - 14); g.fill();
+    g.fillStyle = "#e63946"; g.beginPath(); g.moveTo(bx - 6, by - 150); g.lineTo(bx - 80, by - 14); g.lineTo(bx - 6, by - 14); g.fill();
+  }],
+  chart: ["لوحة ألوان", g => {
+    g.fillStyle = "#f4f4f4"; g.fillRect(0, 0, 1200, 800);
+    for (let x = 0; x < 1200; x++) { g.fillStyle = `hsl(${x / 1200 * 360},100%,50%)`; g.fillRect(x, 40, 1, 150); }
+    const gr = g.createLinearGradient(0, 0, 1200, 0); gr.addColorStop(0, "#000"); gr.addColorStop(1, "#fff");
+    g.fillStyle = gr; g.fillRect(0, 210, 1200, 70);
+    ["#ff0000", "#00ff00", "#0000ff", "#ffff00", "#00ffff", "#ff00ff", "#000000", "#ffffff"].forEach((c, i) => { g.fillStyle = c; g.fillRect(40 + i * 142, 310, 120, 120); g.strokeStyle = "#999"; g.strokeRect(40 + i * 142, 310, 120, 120); });
+    g.fillStyle = "#111"; g.fillRect(40, 460, 520, 300);
+    g.globalCompositeOperation = "screen";
+    for (const [c, x, y] of [["#ff0000", 250, 580], ["#00ff00", 350, 580], ["#0000ff", 300, 660]]) { g.fillStyle = c; g.beginPath(); g.arc(x, y, 95, 0, 7); g.fill(); }
+    g.globalCompositeOperation = "source-over";
+    for (let y = 0; y < 10; y++) for (let x = 0; x < 10; x++) { g.fillStyle = (x + y) % 2 ? "#111" : "#fff"; g.fillRect(600 + x * 16, 460 + y * 16, 16, 16); }
+    for (let i = 0; i < 24; i++) { g.strokeStyle = "#111"; g.lineWidth = 1 + i % 3; g.beginPath(); g.moveTo(800 + i * 15, 460); g.lineTo(800 + i * 15, 620); g.stroke(); }
+    g.fillStyle = "#111"; g.font = "bold 64px Tahoma, sans-serif"; g.fillText("MediaStudio", 600, 710);
+    g.font = "28px Tahoma, sans-serif"; g.fillStyle = "#555"; g.fillText("C · C++ · WebAssembly", 604, 752);
+  }],
+};
+function sceneCanvas(id, w = 1200, h = 800, t = 0) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d"); g.scale(w / 1200, h / 800); SCENES[id][1](g, t);
+  return c;
+}
 
 // ---- filter chain editor ------------------------------------------------
 class Editor {
@@ -340,8 +438,9 @@ function wireDrop(zone, onFile, ...inputs) {
 }
 
 // ---- image tab: processing runs in a worker so the page never freezes ----
-function imageTab(filters) {
-  const W = new Worker(URL.createObjectURL(new Blob([`
+function imageTab(filters, eng) {
+  let W = null;
+  try { W = new Worker(URL.createObjectURL(new Blob([`
     ${makeEngine.toString()}
     let ready;
     onmessage = async e => {
@@ -350,7 +449,10 @@ function imageTab(filters) {
       const eng = await ready, t = performance.now(), error = eng.run(d.px, d.w, d.h, d.spec);
       postMessage({ id: d.id, px: d.px, error, ms: performance.now() - t }, [d.px.buffer]);
     };`], { type: "text/javascript" })));
-  W.postMessage({ init: bytes.slice() });
+    W.postMessage({ init: bytes.slice() });
+    // If the browser refuses the worker, process on the page instead.
+    W.onerror = () => { W = null; running = false; go(); };
+  } catch { W = null; }
 
   const before = $("#i-before"), after = $("#i-after"), status = $("#i-status"), busy = $("#i-busy"), save = $("#i-save");
   const bctx = before.getContext("2d"), actx = after.getContext("2d");
@@ -363,10 +465,12 @@ function imageTab(filters) {
     if (!ed.steps.length) { actx.putImageData(orig, 0, 0); setStatus("أضف فلتراً لترى النتيجة"); save.disabled = false; return; }
     if (running) { queued = true; return; }
     running = true; queued = false; busy.hidden = false;
-    W.postMessage({ id: ++seq, px: orig.data.slice(), w: orig.width, h: orig.height, spec: ed.text });
+    const job = { id: ++seq, px: orig.data.slice(), w: orig.width, h: orig.height, spec: ed.text };
+    if (W) return W.postMessage(job);
+    setTimeout(() => { const t = performance.now(), error = eng.run(job.px, job.w, job.h, job.spec); done({ px: job.px, error, ms: performance.now() - t }); }, 0);
   }
-  W.onmessage = e => {
-    const { px, error, ms } = e.data;
+  if (W) W.onmessage = e => done(e.data);
+  function done({ px, error, ms }) {
     running = false;
     if (queued) return go();
     busy.hidden = true;
@@ -374,11 +478,18 @@ function imageTab(filters) {
     actx.putImageData(new ImageData(new Uint8ClampedArray(px.buffer), orig.width, orig.height), 0, 0);
     setStatus(`${dims(orig.width, orig.height)} · طُبّقت في ${Math.max(1, Math.round(ms))} مللي ثانية`);
     save.disabled = !!(inClaude && !dl);
-  };
+  }
 
+  // A canvas draws as is; a file goes through createImageBitmap, or an <img> on older browsers.
+  async function drawable(src) {
+    if (src instanceof HTMLCanvasElement) return src;
+    try { return await createImageBitmap(src); } catch { /* fall back below */ }
+    const u = URL.createObjectURL(src), im = new Image();
+    try { im.src = u; await im.decode(); return im; } finally { setTimeout(() => URL.revokeObjectURL(u), 1000); }
+  }
   async function load(src, label) {
     let bmp;
-    try { bmp = await createImageBitmap(src); } catch { return toast("تعذّرت قراءة هذه الصورة"); }
+    try { bmp = await drawable(src); } catch { return toast("تعذّرت قراءة هذه الصورة"); }
     const k = Math.min(1, 4096 / Math.max(bmp.width, bmp.height));
     const w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
     before.width = after.width = w; before.height = after.height = h;
@@ -389,29 +500,26 @@ function imageTab(filters) {
     $("#i-name").textContent = label + (k < 1 ? " (صُغّرت إلى 4096 بكسل)" : "");
     go();
   }
-  wireDrop($("#i-table"), f => f.type.startsWith("image/") ? load(f, f.name) : toast("هذا الملف ليس صورة"), $("#i-file"));
+  const gal = $("#i-gal"), mark = id => { for (const b of gal.querySelectorAll(".th")) b.classList.toggle("on", b.dataset.s === id); };
+  for (const id of Object.keys(SCENES)) {
+    const b = document.createElement("button"), lab = document.createElement("b");
+    b.type = "button"; b.className = "th"; b.dataset.s = id;
+    lab.textContent = SCENES[id][0];
+    b.append(sceneCanvas(id, 192, 128), lab);
+    b.onclick = () => { mark(id); load(sceneCanvas(id), SCENES[id][0]); };
+    gal.append(b);
+  }
+  wireDrop($("#i-table"), f => { if (!f.type.startsWith("image/")) return toast("هذا الملف ليس صورة"); mark(null); load(f, f.name); }, $("#i-file"));
   $("#i-split").addEventListener("input", e => $("#i-cmp").style.setProperty("--split", e.target.value + "%"));
   save.onclick = () => {
     const fm = $("#i-fmt").value, type = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" }[fm];
     after.toBlob(b => b ? saveFile(`${stem(name)}-mediastudio.${fm}`, b) : toast("تعذّر إنشاء الملف"), type, 0.92);
   };
 
-  // Opens mid-use: a drawn sunset with the vintage preset applied.
-  const c = new OffscreenCanvas(1200, 800), g = c.getContext("2d");
-  const sky = g.createLinearGradient(0, 0, 0, 800);
-  sky.addColorStop(0, "#1d3b8f"); sky.addColorStop(.55, "#f27a2a"); sky.addColorStop(1, "#ffe39a");
-  g.fillStyle = sky; g.fillRect(0, 0, 1200, 800);
-  let sd = 9; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
-  g.fillStyle = "#fff"; for (let i = 0; i < 90; i++) g.fillRect(rnd() * 1200, rnd() * 260, 2, 2);
-  g.fillStyle = "#fff4cf"; g.beginPath(); g.arc(600, 470, 110, 0, 7); g.fill();
-  for (const [col, base, fq, amp] of [["#8a3413", 540, .006, 60], ["#4a170a", 620, .01, 48], ["#1f0b05", 700, .015, 34]]) {
-    g.fillStyle = col; g.beginPath(); g.moveTo(0, 800);
-    for (let x = 0; x <= 1200; x += 8) g.lineTo(x, base + Math.sin(x * fq) * amp + Math.cos(x * fq * 2.3) * amp / 3);
-    g.lineTo(1200, 800); g.fill();
-  }
-  for (let i = 0; i < 7; i++) { const x = 120 + i * 160 + rnd() * 40, y = 690 + rnd() * 30; g.fillStyle = "#120603"; g.fillRect(x - 3, y - 70, 6, 70); g.beginPath(); g.moveTo(x - 26, y - 40); g.lineTo(x, y - 120); g.lineTo(x + 26, y - 40); g.fill(); }
+  // Opens mid-use: the sunset with the vintage preset applied.
   ed.set("@vintage");
-  load(c, "صورة نموذجية");
+  mark("sunset");
+  load(sceneCanvas("sunset"), SCENES.sunset[0]);
   return ed;
 }
 
@@ -437,7 +545,12 @@ function videoTab(filters, eng) {
   function loop() { if (v.paused || v.ended) return; frame(); hasRVFC ? v.requestVideoFrameCallback(loop) : requestAnimationFrame(loop); }
   v.addEventListener("play", () => loop());
   for (const ev of ["loadeddata", "seeked", "pause"]) v.addEventListener(ev, frame);
-  v.addEventListener("loadedmetadata", () => {
+  v.addEventListener("loadedmetadata", async () => {
+    // Recorded WebM often has no duration until the browser seeks to its end.
+    if (!isFinite(v.duration)) {
+      await new Promise(r => { const h = () => { if (isFinite(v.duration)) { v.removeEventListener("durationchange", h); r(); } }; v.addEventListener("durationchange", h); v.currentTime = 1e101; });
+      v.currentTime = 0;
+    }
     const k = Math.min(1, 1280 / v.videoWidth);
     live.width = Math.round(v.videoWidth * k / 2) * 2; live.height = Math.round(v.videoHeight * k / 2) * 2;
     rec.disabled = !mime;
@@ -457,6 +570,38 @@ function videoTab(filters, eng) {
     if (!ed.steps.length) ed.set("@cinematic");
   }
   wireDrop($("#v-drop"), load, $("#v-file"), $("#v-file2"));
+
+  // A 4-second clip of the sea scene with a soft chord, made here with MediaRecorder.
+  const sampleBtn = $("#v-sample");
+  if (!mime) sampleBtn.hidden = true;
+  sampleBtn.onclick = async e => {
+    e.preventDefault(); e.stopPropagation();
+    sampleBtn.disabled = true;
+    const c = document.createElement("canvas"); c.width = 960; c.height = 640;
+    const g = c.getContext("2d"); g.scale(.8, .8);
+    const ac = new AudioContext(), dest = ac.createMediaStreamDestination(), gain = ac.createGain();
+    gain.gain.value = .06; gain.connect(dest);
+    for (const f of [220, 277.2, 329.6]) { const o = ac.createOscillator(); o.frequency.value = f; o.connect(gain); o.start(); }
+    await ac.resume();
+    const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+    const mr = new MediaRecorder(stream, { mimeType: mime }), chunks = [];
+    mr.ondataavailable = ev => ev.data.size && chunks.push(ev.data);
+    const t0 = performance.now(), SECS = 4;
+    await new Promise(res => {
+      mr.onstop = res;
+      mr.start(250);
+      (function draw() {
+        const t = (performance.now() - t0) / 1000;
+        SCENES.sea[1](g, t);
+        sampleBtn.textContent = `جارٍ التجهيز… ${Math.min(SECS, Math.floor(t) + 1)} من ${SECS}`;
+        if (t < SECS) requestAnimationFrame(draw); else mr.stop();
+      })();
+    });
+    ac.close();
+    sampleBtn.disabled = false; sampleBtn.textContent = "جرّب فيديو افتراضياً";
+    const type = mime.split(";")[0];
+    load(new File([new Blob(chunks, { type })], "sea." + (type === "video/mp4" ? "mp4" : "webm"), { type }));
+  };
 
   async function record() {
     if (!ed.steps.length) return toast("اختر فلتراً واحداً على الأقل");
@@ -514,7 +659,7 @@ if (location.hash === "#video") show("vid");
 WebAssembly.instantiate(bytes, imports).then(({ instance }) => {
   instance.exports._initialize();
   const eng = makeEngine(instance.exports), filters = eng.filters();
-  imageTab(filters);
+  imageTab(filters, eng);
   videoTab(filters, eng);
 }).catch(e => { $("#i-status").textContent = "تعذّر تشغيل WebAssembly في هذا المتصفح: " + e.message; });
 }
