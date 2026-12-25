@@ -1,0 +1,22 @@
+{% extends "inspector/base_mapping.html" %}
+{% block tab %}
+{% if mapping.variables %}
+<h2>المعاملات والمتغيرات</h2>
+<div class="table-wrap section-end"><table>
+  <thead><tr><th>الاسم</th><th>النوع</th><th>نوع البيانات</th><th>القيمة الافتراضية</th></tr></thead>
+  <tbody>{% for v in mapping.variables %}<tr><td><span class="tech">{{ v.name }}</span></td><td>{% if v.is_param %}معامل{% else %}متغير{% endif %}</td><td><span class="tech">{{ v.datatype }}</span></td><td><span class="tech">{{ v.default|default:"—" }}</span></td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+<h2>التحويلات</h2>
+{% for instance in instances %}
+<details class="instance">
+  <summary><span class="tech">{{ instance.name }}</span> <span class="muted tech">{{ instance.transformation_type|default:instance.type }}</span>
+  {% if not instance.transformation_id and not instance.mapplet_id %}<span class="badge failed">التعريف غير موجود</span>{% endif %}</summary>
+  {% if instance.mapplet_id %}
+  <p><a href="{% url 'inspector:instances' project.pk instance.mapplet_id %}">فتح الـ Mapplet <span class="tech">{{ instance.mapplet.name }}</span></a></p>
+  {% else %}
+  <div hx-get="{% url 'inspector:instance' project.pk mapping.pk instance.pk %}" hx-trigger="toggle once from:closest details"><p class="muted">جارٍ التحميل…</p></div>
+  {% endif %}
+</details>
+{% empty %}<div class="empty"><h2>لا توجد تحويلات</h2></div>{% endfor %}
+{% endblock %}

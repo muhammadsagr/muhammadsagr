@@ -4,10 +4,13 @@ import pytest
 from django.contrib.auth.models import AnonymousUser
 from django.test import RequestFactory
 from django.urls import URLPattern, get_resolver, reverse
+from django.utils import timezone
 from django.views.generic import TemplateView
 
+from inspector.models import FieldLineage, Folder, Instance, LineageNode, Mapping
 from projects.access import Access, ProjectAccessMixin, access_level
 from projects.models import Membership, Project
+from uploads.models import Upload
 
 PUBLIC = {"login"}
 ANY_USER = {"logout", "password_change", "projects:list"}
@@ -28,6 +31,27 @@ PROJECT_ROUTES = [r for r in ROUTES if "project_id" in r[1]]
 ADMIN_ROUTES = [r for r in ROUTES if "project_id" not in r[1] and r[0] not in PUBLIC | ANY_USER]
 
 
+@pytest.fixture(autouse=True)
+def results(world):
+    """نتيجة محللة صغيرة في المشروع الأول، فتصل كل المسارات إلى كائن موجود فعلاً."""
+    Upload.objects.filter(pk=world.upload.pk).update(analyzed_at=timezone.now())
+    folder = Folder.objects.create(upload=world.upload, name="F", repository="R")
+    counts = dict.fromkeys(
+        ("instance_count", "connector_count", "fields_complete")
+        + ("fields_approximate", "fields_partial", "fields_unconnected"),
+        1,
+    )
+    world.mapping = Mapping.objects.create(
+        upload=world.upload, folder=folder, name="m", is_mapplet=False, **counts
+    )
+    owned = {"upload": world.upload, "mapping": world.mapping}
+    world.instance = Instance.objects.create(**owned, name="T", type="TARGET")
+    node = LineageNode.objects.create(**owned, path="T", port="X", kind="target")
+    world.field = FieldLineage.objects.create(
+        **owned, node=node, status="unconnected", origins=[], controls=[], reasons=[]
+    )
+
+
 def url(route, world):
     name, parameters = route
     values = {
@@ -35,6 +59,9 @@ def url(route, world):
         "membership_id": world.viewer_member.pk,
         "user_id": world.viewer.pk,
         "upload_id": world.upload.pk,
+        "mapping_id": world.mapping.pk,
+        "instance_id": world.instance.pk,
+        "field_id": world.field.pk,
     }
     return reverse(name, kwargs={p: values[p] for p in parameters})
 
@@ -65,6 +92,16 @@ def test_anonymous_is_sent_to_login(client, world, route, method):
 @pytest.mark.parametrize("route", PROJECT_ROUTES, ids=ids(PROJECT_ROUTES))
 def test_member_of_another_project_gets_404(login, world, route, method):
     assert getattr(login("outsider"), method)(url(route, world)).status_code == 404
+
+
+INSPECTOR_ROUTES = [r for r in PROJECT_ROUTES if r[0].startswith("inspector:")]
+
+
+@pytest.mark.parametrize("route", INSPECTOR_ROUTES, ids=ids(INSPECTOR_ROUTES))
+def test_viewer_reads_and_exports_but_never_posts(login, world, route):
+    client = login("viewer")
+    assert client.get(url(route, world)).status_code == 200
+    assert client.post(url(route, world)).status_code in (403, 405)
 
 
 @pytest.mark.parametrize("method", ["get", "post"])

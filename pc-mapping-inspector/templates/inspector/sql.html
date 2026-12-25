@@ -1,0 +1,9 @@
+{% extends "inspector/base_mapping.html" %}
+{% block tab %}
+{% for item in items %}
+<section class="sql">
+  <h2 class="tech">{{ item.instance.name }}</h2>
+  {% for name, value in item.sql %}<h3 class="tech">{{ name }}</h3><pre class="tech code">{{ value }}</pre>{% endfor %}
+</section>
+{% empty %}<div class="empty"><h2>لا يوجد SQL مخصص</h2><p>يستخدم هذا الـ Mapping الاستعلامات التي يولدها PowerCenter.</p></div>{% endfor %}
+{% endblock %}

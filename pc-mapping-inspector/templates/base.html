@@ -6,9 +6,10 @@
   <title>{% block title %}{{ title }}{% endblock %} · PC Mapping Inspector</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
-  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "selfRequestsOnly": true, "historyCacheSize": 0}'>
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "selfRequestsOnly": true, "historyCacheSize": 0, "refreshOnHistoryMiss": true}'>
   <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
   <script src="{% static 'js/app.js' %}" defer></script>
+  {% block head %}{% endblock %}
   {% block scripts %}{% endblock %}
 </head>
 <body>

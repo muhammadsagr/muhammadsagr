@@ -26,6 +26,7 @@
   <div><dt>البصمة SHA-256</dt><dd><span class="tech hash">{{ upload.sha256 }}</span></dd></div>
 </dl>
 {% if upload.analyzed_at %}
+<p><a class="button primary" href="{% url 'inspector:list' project.pk %}?upload={{ upload.pk }}">عرض الـ Mappings</a></p>
 <h2>العناصر المحللة</h2>
 <div class="table-wrap compact"><table>
   <thead><tr><th>العنصر</th><th>العدد</th></tr></thead>

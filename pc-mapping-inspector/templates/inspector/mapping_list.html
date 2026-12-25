@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Mappings {{ project.name }}{% endblock %}
+{% block content %}
+<h1>الـ Mappings</h1>
+{% if filters.selected_upload %}
+<form method="get" class="filter-bar" role="search" hx-get="{{ request.path }}" hx-target="#results" hx-swap="outerHTML" hx-push-url="true" hx-trigger="input changed delay:300ms from:#id_q, change, submit">
+  {% for field in filters %}
+  <div>{{ field.label_tag }}{{ field }}</div>
+  {% endfor %}
+  <noscript><button>تطبيق</button></noscript>
+</form>
+{% include "inspector/_mapping_table.html" %}
+{% else %}
+<div class="empty">
+  <h2>لا توجد نتائج تحليل</h2>
+  <p>تظهر الـ Mappings بعد اكتمال تحليل أول ملف. <a href="{% url 'uploads:list' project.pk %}">عرض الملفات</a></p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "inspector/base_mapping.html" %}
+{% block head %}{% include "inspector/_graph_assets.html" %}{% endblock %}
+{% block tab %}
+<p>كل مربع Instance، والرقم على السهم عدد الموصلات. اختر مربعاً لإبراز ما يتصل به. لرسم نسب حقل واحد افتحه من <a href="{% url 'inspector:lineage' project.pk mapping.pk %}">نسب الحقول</a>.</p>
+{% url 'inspector:graph_data' project.pk mapping.pk as data_url %}
+{% include "inspector/_graph.html" with label="رسم الـ Instances وتوصيلاتها. تجد المحتوى نفسه نصاً في قسم التحويلات." %}
+{% endblock %}

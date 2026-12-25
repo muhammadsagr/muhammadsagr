@@ -1,0 +1,10 @@
+{% extends "inspector/base_mapping.html" %}
+{% block tab %}
+{% if object_list %}
+<div class="table-wrap"><table class="top">
+  <thead><tr><th>المستوى</th><th>الوصف</th><th>الموضع</th><th>التفصيل</th></tr></thead>
+  <tbody>{% for item in object_list %}<tr><td>{% if item.level == "warning" %}تحذير{% else %}معلومة{% endif %}</td><td>{{ item.message }}</td><td><span class="tech">{{ item.instance }}{% if item.field %} / {{ item.field }}{% endif %}</span></td><td><span class="tech">{{ item.detail|default:"—" }}</span></td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "partials/pagination.html" %}
+{% else %}<div class="empty"><h2>لا توجد تحذيرات</h2></div>{% endif %}
+{% endblock %}

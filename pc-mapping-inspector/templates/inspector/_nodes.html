@@ -1,0 +1,1 @@
+{% if nodes %}<ul class="nodes">{% for node in nodes %}<li><span class="tech">{{ node.label }}</span> <span class="muted">{{ node.kind_label }}</span></li>{% endfor %}</ul>{% else %}<span class="muted">لا يوجد</span>{% endif %}

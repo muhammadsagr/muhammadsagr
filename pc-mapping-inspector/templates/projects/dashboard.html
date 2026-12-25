@@ -12,7 +12,7 @@
     <tr>
       <td><a class="tech" href="{% url 'uploads:detail' project.pk upload.pk %}">{{ upload.original_name }}</a></td>
       <td>{{ upload.get_environment_display }}</td>
-      <td>{% if upload.analyzed_at %}{{ upload.element_counts.MAPPING|default:0 }}{% else %}—{% endif %}</td>
+      <td>{% if upload.analyzed_at %}<a href="{% url 'inspector:list' project.pk %}?upload={{ upload.pk }}">{{ upload.element_counts.MAPPING|default:0 }}</a>{% else %}—{% endif %}</td>
       <td>{% include "uploads/_badge.html" %}</td>
     </tr>
   {% endfor %}

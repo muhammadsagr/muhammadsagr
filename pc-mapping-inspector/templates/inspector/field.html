@@ -1,0 +1,29 @@
+{% extends "inspector/base_mapping.html" %}
+{% block head %}{% include "inspector/_graph_assets.html" %}{% endblock %}
+{% block tab %}
+<p class="crumbs"><a href="{% url 'inspector:lineage' project.pk mapping.pk %}">نسب الحقول</a></p>
+<h2><span class="tech">{{ field.target.place }}.{{ field.target.port }}</span> <span class="badge {{ field.status }}">{{ field.get_status_display }}</span></h2>
+{% for reason in field.reason_messages %}<p>{{ reason }}</p>{% endfor %}
+{% if field.status == "unconnected" %}
+<div class="empty"><h2>لا يصل إلى هذا الحقل أي موصل</h2><p>ستكون قيمته NULL، أو القيمة الافتراضية في قاعدة البيانات.</p></div>
+{% else %}
+{% if trace.truncated %}<p class="notice warning">المسار طويل، فعُرضت أقرب {{ trace.steps|length }} خطوة إلى الحقل. المصادر كاملة في جدول النسب وملف Excel.</p>{% endif %}
+{% url 'inspector:field_data' project.pk mapping.pk field.pk as data_url %}
+{% include "inspector/_graph.html" with label="رسم نسب الحقل. تجد المحتوى نفسه في جدول الخطوات بعده." %}
+<h2 class="section">الخطوات من الهدف إلى المصدر</h2>
+<div class="table-wrap"><table class="top">
+  <thead><tr><th>العنصر</th><th>النوع</th><th>الموضع</th><th>الأثر</th><th>التعبير</th></tr></thead>
+  <tbody>
+  {% for step in trace.steps %}
+    <tr>
+      <td><span class="tech">{{ step.node.label }}</span></td>
+      <td>{{ step.node.kind_label }}</td>
+      <td><span class="tech">{{ step.node.place|default:"—" }}</span></td>
+      <td>{% if step.in_value %}القيمة{% else %}الصفوف{% endif %}</td>
+      <td>{% if step.expression %}<code class="tech expr">{{ step.expression }}</code>{% else %}—{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endif %}
+{% endblock %}

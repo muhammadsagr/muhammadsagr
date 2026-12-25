@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ mapping.name }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{% url 'inspector:list' project.pk %}?upload={{ mapping.upload_id }}">الـ Mappings</a> / <span class="tech">{{ mapping.folder.name }}</span></p>
+<div class="page-head">
+  <h1><span class="tech">{{ mapping.name|default:"(بلا اسم)" }}</span>{% if mapping.is_mapplet %} <span class="badge">Mapplet</span>{% endif %}</h1>
+  <a class="button" href="{% url 'inspector:export' project.pk mapping.pk %}">تصدير Excel</a>
+</div>
+{% if mapping.description %}<p class="description"><bdi>{{ mapping.description|linebreaksbr }}</bdi></p>{% endif %}
+<p class="muted">من <a class="tech" href="{% url 'uploads:detail' project.pk mapping.upload_id %}">{{ mapping.upload.original_name }}</a>، {{ mapping.upload.get_environment_display }}{% if mapping.upload.version %}، <bdi>{{ mapping.upload.version }}</bdi>{% endif %}</p>
+<nav class="tabs" aria-label="أقسام الـ Mapping">
+  <a href="{% url 'inspector:lineage' project.pk mapping.pk %}"{% if tab == "lineage" %} aria-current="page"{% endif %}>نسب الحقول</a>
+  <a href="{% url 'inspector:graph' project.pk mapping.pk %}"{% if tab == "graph" %} aria-current="page"{% endif %}>الرسم</a>
+  <a href="{% url 'inspector:instances' project.pk mapping.pk %}"{% if tab == "instances" %} aria-current="page"{% endif %}>التحويلات والتعبيرات</a>
+  <a href="{% url 'inspector:sql' project.pk mapping.pk %}"{% if tab == "sql" %} aria-current="page"{% endif %}>SQL</a>
+  <a href="{% url 'inspector:diagnostics' project.pk mapping.pk %}"{% if tab == "diagnostics" %} aria-current="page"{% endif %}>التحذيرات</a>
+</nav>
+<div class="tab-body">{% block tab %}{% endblock %}</div>
+{% endblock %}

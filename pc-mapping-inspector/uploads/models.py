@@ -24,6 +24,10 @@ class UploadQuerySet(models.QuerySet):
     def visible(self):
         return self.exclude(status=Status.DELETING)
 
+    def analyzed(self):
+        """ما له نتائج محفوظة، ولو كان يُعاد تحليله الآن."""
+        return self.visible().filter(analyzed_at__isnull=False)
+
 
 class Upload(models.Model):
     """ملف مرفوع ونتيجة تحليله. الملف الأصلي مؤقت، والنتائج تبقى بعد حذفه."""

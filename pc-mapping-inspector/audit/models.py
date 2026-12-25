@@ -18,6 +18,7 @@ class Action(models.TextChoices):
     UPLOAD_CREATED = "upload_created", "رفع ملف"
     UPLOAD_REANALYZED = "upload_reanalyzed", "إعادة تحليل ملف"
     UPLOAD_DELETED = "upload_deleted", "حذف ملف ونتائجه"
+    EXPORTED = "exported", "تصدير"
     FILE_EXPIRED = "file_expired", "حذف ملف أصلي بعد مدة الحفظ"
 
 

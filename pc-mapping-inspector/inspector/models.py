@@ -137,6 +137,26 @@ class Connector(models.Model):
     to_field = models.TextField()
 
 
+KIND_LABELS = {
+    "port": "منفذ",
+    "target": "حقل هدف",
+    "condition": "شرط",
+    "opaque": "منطق غير ظاهر",
+    "source": "حقل مصدر",
+    "lookup": "عمود Lookup",
+    "constant": "ثابت",
+    "parameter": "معامل",
+    "system": "قيمة نظام",
+    "sequence": "Sequence",
+    "generated": "قيمة مولّدة",
+    "state": "متغير متراكم",
+    "procedure": "إجراء خارجي",
+    "sql": "من SQL مخصص",
+    "unconnected": "منفذ غير موصول",
+    "unresolved": "غير محلول",
+}
+
+
 class LineageNode(models.Model):
     """عقدة في رسم النسب؛ أنواعها في ``core.lineage.Kind``."""
 
@@ -159,6 +179,23 @@ class LineageNode(models.Model):
             ),
         ]
 
+    @property
+    def kind_label(self) -> str:
+        return KIND_LABELS.get(self.kind, self.kind)
+
+    @property
+    def label(self) -> str:
+        """أوضح اسم للمصدر: الجدول والحقل، أو نص الثابت، أو المنفذ."""
+        if self.table:
+            return f"{self.table}.{self.column}"
+        if self.kind == "constant" and self.detail:
+            return self.detail
+        return self.port
+
+    @property
+    def place(self) -> str:
+        return " / ".join(self.path.split("/")) if self.path else ""
+
 
 class LineageEdge(models.Model):
     upload = _loose("uploads.Upload")
@@ -169,19 +206,32 @@ class LineageEdge(models.Model):
     via = models.CharField(max_length=30)
 
 
+class LineageStatus(models.TextChoices):
+    COMPLETE = "complete", "كامل"
+    APPROXIMATE = "approximate", "تقديري"
+    PARTIAL = "partial", "ناقص"
+    UNCONNECTED = "unconnected", "غير موصول"
+
+
 class FieldLineage(models.Model):
     """خلاصة نسب حقل هدف واحد."""
 
     upload = _loose("uploads.Upload")
     mapping = _link("Mapping", related_name="field_lineages")
     node = _loose("LineageNode")
-    status = models.CharField(max_length=20)
+    status = models.CharField(max_length=20, choices=LineageStatus)
     origins = ArrayField(models.BigIntegerField())  # معرّفات LineageNode
     controls = ArrayField(models.BigIntegerField())
     reasons = ArrayField(models.CharField(max_length=40))
 
     class Meta:
         indexes = [models.Index(fields=["upload", "status"])]
+
+    @property
+    def reason_messages(self) -> list[str]:
+        from core.diagnostics import MESSAGES
+
+        return [MESSAGES.get(code, code) for code in self.reasons]
 
 
 class Diagnostic(models.Model):

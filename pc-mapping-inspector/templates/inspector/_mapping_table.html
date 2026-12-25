@@ -1,0 +1,31 @@
+<div id="results">
+{% if object_list %}
+<div class="page-head">
+  <p class="muted">{{ paginator.count }} نتيجة</p>
+  <a class="button" href="{% url 'inspector:list_export' project.pk %}{% querystring page=None %}">تصدير القائمة Excel</a>
+</div>
+<div class="table-wrap"><table>
+  <thead>
+    <tr><th rowspan="2">الاسم</th><th rowspan="2">المجلد</th><th rowspan="2">الـ Instances</th><th rowspan="2">الموصلات</th><th colspan="4" scope="colgroup">حقول الهدف حسب حالة النسب</th></tr>
+    <tr><th>كاملة</th><th>تقديرية</th><th>ناقصة</th><th>غير موصولة</th></tr>
+  </thead>
+  <tbody>
+  {% for mapping in object_list %}
+    <tr>
+      <td><a class="tech" href="{% url 'inspector:lineage' project.pk mapping.pk %}">{{ mapping.name|default:"(بلا اسم)" }}</a>
+        {% if mapping.is_mapplet %}<span class="badge">Mapplet</span>{% endif %}
+        {% if mapping.description %}<br><span class="muted"><bdi>{{ mapping.description|truncatechars:100 }}</bdi></span>{% endif %}</td>
+      <td><span class="tech">{{ mapping.folder.name }}</span></td>
+      <td>{{ mapping.instance_count }}</td>
+      <td>{{ mapping.connector_count }}</td>
+      {% if mapping.is_mapplet %}<td colspan="4" class="muted">يُحسب داخل الـ Mapping الذي يستخدمه</td>
+      {% else %}<td>{{ mapping.fields_complete }}</td><td>{{ mapping.fields_approximate }}</td><td>{{ mapping.fields_partial }}</td><td>{{ mapping.fields_unconnected }}</td>{% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="empty"><h2>لا توجد نتائج مطابقة</h2><p>غيّر نص البحث أو خيارات التصفية.</p></div>
+{% endif %}
+</div>

@@ -1,0 +1,25 @@
+{% if instance.transformation %}
+{% if instance.transformation.description %}<p><bdi>{{ instance.transformation.description|linebreaksbr }}</bdi></p>{% endif %}
+{% if instance.transformation_name != instance.name %}<p>التعريف: <span class="tech">{{ instance.transformation.name }}</span>{% if instance.transformation.reusable %} (قابل لإعادة الاستخدام){% endif %}</p>{% endif %}
+{% if ports %}
+<div class="table-wrap"><table class="top">
+  <thead><tr><th>المنفذ</th><th>النوع</th><th>البيانات</th><th>التعبير</th><th>الوصف</th></tr></thead>
+  <tbody>
+  {% for port in ports %}
+    <tr>
+      <td><span class="tech">{{ port.name }}</span></td>
+      <td><span class="tech">{{ port.port_type|default:port.key_type|default:"—" }}</span></td>
+      <td><span class="tech">{{ port.datatype }}{% if port.precision %}({{ port.precision }}{% if port.scale and port.scale != "0" %},{{ port.scale }}{% endif %}){% endif %}</span></td>
+      <td>{% if port.expression and port.expression != port.name %}<code class="tech expr">{{ port.expression }}</code>{% else %}—{% endif %}</td>
+      <td><bdi>{{ port.description|default:"—" }}</bdi></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endif %}
+{% for group in instance.transformation.groups %}{% if group.expression %}<p>شرط المجموعة <span class="tech">{{ group.name }}</span>:</p><pre class="tech code">{{ group.expression }}</pre>{% endif %}{% endfor %}
+{% if definition.attributes %}
+<h3>الخصائص</h3>
+<dl class="attributes">{% for name, value in definition.attributes %}<div><dt class="tech">{{ name }}</dt><dd><pre class="tech">{{ value }}</pre></dd></div>{% endfor %}</dl>
+{% endif %}
+{% else %}<p>تعريف هذا العنصر غير موجود في الملف. أعد التصدير مع العناصر التي يعتمد عليها.</p>{% endif %}

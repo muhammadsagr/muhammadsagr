@@ -9,6 +9,7 @@ from django.views.generic import FormView, ListView
 
 from audit.models import Action
 from audit.services import record
+from config.htmx import is_fragment
 from core.diagnostics import MESSAGES
 from inspector.models import Diagnostic
 from projects.access import Access, ProjectAccessMixin
@@ -28,7 +29,7 @@ class UploadListView(ProjectAccessMixin, ListView):
         return self.project.uploads.visible().select_related("uploaded_by")
 
     def get_template_names(self):
-        if self.request.headers.get("HX-Request"):
+        if is_fragment(self.request):
             return ["uploads/_table.html"]
         return [self.template_name]
 
@@ -111,7 +112,7 @@ class UploadDetailView(UploadMixin, ListView):
         return diagnostics
 
     def get_template_names(self):
-        if self.request.headers.get("HX-Request"):
+        if is_fragment(self.request):
             return ["uploads/_status.html"]
         return [self.template_name]
 

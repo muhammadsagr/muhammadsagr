@@ -1,0 +1,31 @@
+{% extends "inspector/base_mapping.html" %}
+{% block tab %}
+{% if mapping.is_mapplet %}
+<p>نسب الـ Mapplet يُحسب داخل كل Mapping يستخدمه.</p>
+{% if used_in %}
+<h2>مستخدم في</h2>
+<ul>{% for instance in used_in %}<li><a class="tech" href="{% url 'inspector:lineage' project.pk instance.mapping_id %}">{{ instance.mapping.name }}</a></li>{% endfor %}</ul>
+{% else %}<p class="muted">لا يستخدمه أي Mapping في هذا الملف.</p>{% endif %}
+{% else %}
+<ul class="filters">
+  <li><a href="{{ request.path }}"{% if not status %} aria-current="true"{% endif %}>الكل</a></li>
+  {% for choice, total in totals %}<li><a href="?status={{ choice.value }}"{% if status == choice.value %} aria-current="true"{% endif %}>{{ choice.label }} ({{ total }})</a></li>{% endfor %}
+</ul>
+{% if fields %}
+<div class="table-wrap"><table class="top">
+  <thead><tr><th>حقل الهدف</th><th>الحالة</th><th>مصادر القيمة</th><th>ما يتحكم في الصفوف</th></tr></thead>
+  <tbody>
+  {% for field in fields %}
+    <tr>
+      <td><a class="tech" href="{% url 'inspector:field' project.pk mapping.pk field.pk %}">{{ field.target.place }}.{{ field.target.port }}</a></td>
+      <td><span class="badge {{ field.status }}">{{ field.get_status_display }}</span>{% for reason in field.reason_messages %}<br><small class="muted">{{ reason }}</small>{% endfor %}</td>
+      <td>{% include "inspector/_nodes.html" with nodes=field.origin_nodes %}</td>
+      <td>{% include "inspector/_nodes.html" with nodes=field.control_nodes %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% include "partials/pagination.html" %}
+{% else %}<div class="empty"><h2>لا توجد حقول</h2><p>{% if status %}لا يوجد حقل بهذه الحالة.{% else %}لا يحتوي هذا الـ Mapping هدفاً.{% endif %}</p></div>{% endif %}
+{% endif %}
+{% endblock %}

@@ -31,3 +31,18 @@ document.addEventListener("htmx:beforeSwap", (event) => {
 document.addEventListener("htmx:afterSwap", () => {
   if (document.querySelector("[data-reload]")) location.reload();
 });
+
+// شريط التحميل لطلبات المستخدم، دون التحديث الدوري.
+const isPolling = (element) => element.getAttribute("hx-trigger")?.startsWith("every");
+document.addEventListener("htmx:beforeRequest", (event) => {
+  if (!isPolling(event.detail.elt)) document.documentElement.classList.add("loading");
+});
+document.addEventListener("htmx:afterRequest", (event) => {
+  document.documentElement.classList.remove("loading");
+  if (event.detail.successful || isPolling(event.detail.elt)) return;
+  const notice = document.createElement("p");
+  notice.className = "notice error";
+  notice.setAttribute("role", "alert");
+  notice.textContent = "تعذر تحميل البيانات. تأكد من الاتصال ثم حدّث الصفحة.";
+  document.getElementById("main").prepend(notice);
+});

@@ -7,6 +7,8 @@
     <a href="{{ dashboard }}"{% if request.path == dashboard %} aria-current="page"{% endif %}>اللوحة</a>
     {% url 'uploads:list' project.pk as uploads_url %}
     <a href="{{ uploads_url }}"{% if uploads_url in request.path %} aria-current="page"{% endif %}>الملفات</a>
+    {% url 'inspector:list' project.pk as mappings_url %}
+    <a href="{{ mappings_url }}"{% if mappings_url in request.path %} aria-current="page"{% endif %}>الـ Mappings</a>
     {% if is_admin %}
     <a href="{{ members_url }}"{% if request.path == members_url %} aria-current="page"{% endif %}>الأعضاء</a>
     <a href="{{ update_url }}"{% if request.path == update_url %} aria-current="page"{% endif %}>الإعدادات</a>
