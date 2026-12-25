@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}رفع ملف{% endblock %}
+{% block scripts %}<script src="{% static 'js/upload.js' %}" defer></script>{% endblock %}
+{% block content %}
+<section class="narrow">
+  <h1>رفع ملف</h1>
+  <form method="post" enctype="multipart/form-data" class="stack" id="upload-form" data-max-bytes="{{ max_bytes }}">
+    {% csrf_token %}
+    <div class="dropzone">
+      <p class="drop-hint" hidden>أفلت الملف هنا، أو اختره من جهازك</p>
+      {{ form.file.as_field_group }}
+    </div>
+    <div>{{ form.environment.as_field_group }}</div>
+    <div>{{ form.version.as_field_group }}</div>
+    <ul class="errorlist" id="upload-errors" role="alert"></ul>
+    <div id="upload-progress" hidden>
+      <label for="upload-bar">جارٍ الرفع</label>
+      <progress id="upload-bar" max="100" value="0"></progress>
+    </div>
+    <div><button class="primary">رفع وتحليل</button></div>
+  </form>
+  <p class="muted after">يُحذف الملف الأصلي من الخادم بعد {{ retention_days }} يوماً، وتبقى نتائج التحليل.</p>
+</section>
+{% endblock %}

@@ -37,8 +37,11 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django_q",
     "accounts",
     "projects",
+    "uploads",
+    "inspector",
     "audit",
 ]
 
@@ -131,6 +134,31 @@ SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
+
+# الملفات المرفوعة: خارج المجلدات المنشورة، ولا يوجد مسار يقدّمها للمتصفح.
+UPLOAD_ROOT = Path(env("UPLOAD_ROOT", str(BASE_DIR / "var" / "uploads")))
+UPLOAD_MAX_BYTES = int(env("UPLOAD_MAX_MB", "200")) * 1024 * 1024
+UPLOAD_RETENTION_DAYS = int(env("UPLOAD_RETENTION_DAYS", "30"))
+PROCESSING_TIMEOUT_MINUTES = int(env("PROCESSING_TIMEOUT_MINUTES", "60"))
+FILE_UPLOAD_HANDLERS = [
+    "uploads.handlers.SizeLimitHandler",
+    "django.core.files.uploadhandler.TemporaryFileUploadHandler",
+]
+
+# الطابور في PostgreSQL نفسها، فيُضاف الملف ومهمته في معاملة واحدة.
+Q_CLUSTER = {
+    "name": "pcmi",
+    "orm": "default",
+    "workers": int(env("WORKERS", "2")),
+    "recycle": 5,  # يعيد تشغيل العامل دورياً لتحرير ذاكرة الملفات الكبيرة
+    "timeout": PROCESSING_TIMEOUT_MINUTES * 60,
+    "retry": PROCESSING_TIMEOUT_MINUTES * 60 + 300,  # يجب أن يتجاوز timeout
+    "max_attempts": 1,
+    "ack_failures": True,
+    "catch_up": False,
+    "poll": 1,
+    "save_limit": 100,
+}
 
 LOGGING = {
     "version": 1,

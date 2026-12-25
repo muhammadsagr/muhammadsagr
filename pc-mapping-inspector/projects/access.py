@@ -24,11 +24,12 @@ _SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 
 def visible_projects(user):
+    projects = Project.objects.filter(is_deleting=False)
     if user.is_admin:
-        return Project.objects.all()
+        return projects
     if not user.is_active:
-        return Project.objects.none()
-    return Project.objects.filter(memberships__user=user)
+        return projects.none()
+    return projects.filter(memberships__user=user)
 
 
 def access_level(user, project) -> Access:

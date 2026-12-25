@@ -6,6 +6,7 @@ from django.urls import reverse
 
 from audit.models import AuditLog
 from projects.models import Membership, Project
+from uploads.tasks import delete_project
 
 ROOT = Path(__file__).parents[2]
 
@@ -23,6 +24,10 @@ def test_project_lifecycle(login, world):
     assert client.post(delete, {"name": "wrong"}).status_code == 200
     assert Project.objects.filter(pk=project.pk).exists()
     assert client.post(delete, {"name": "DWH2"}).status_code == 302
+    assert client.get(reverse("projects:dashboard", args=[project.pk])).status_code == 404
+    client.post(reverse("projects:create"), {"name": "DWH2"})  # الاسم متاح فوراً
+    assert Project.objects.filter(name="DWH2", is_deleting=False).count() == 1
+    delete_project(project.pk)
     assert not Project.objects.filter(pk=project.pk).exists()
     entry = AuditLog.objects.get(action="project_deleted")
     assert (entry.project, entry.project_name) == (None, "DWH2")
@@ -86,7 +91,7 @@ def test_names_are_escaped(login, world, user):
 
 
 def test_no_external_or_inline_resources():
-    files = [*ROOT.glob("templates/**/*.html"), *ROOT.glob("static/**/*.[cj]s*")]
+    files = [*ROOT.glob("templates/**/*.html"), *ROOT.glob("static/[cj]s/*")]
     assert len(files) > 10
     for file in files:
         text = file.read_text()

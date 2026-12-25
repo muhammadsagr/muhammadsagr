@@ -105,6 +105,8 @@ class MappingLineage:
     graph: nx.MultiDiGraph
     fields: list[FieldLineage] = field(default_factory=list)
     diagnostics: list[Diagnostic] = field(default_factory=list)
+    # تعريف كل Instance في المستوى الأول بعد حل الـ Shortcuts؛ يغيب ما لم يُعثر عليه.
+    definitions: dict[str, Transformation | Table | Mapping] = field(default_factory=dict)
 
 
 class LineageAnalyzer:
@@ -238,6 +240,7 @@ class _Builder:
         self.mapping = mapping
         self.graph = nx.MultiDiGraph()
         self.diagnostics: dict[Diagnostic, None] = {}  # مجموعة تحفظ الترتيب
+        self.definitions: dict[str, Transformation | Table | Mapping] = {}
         self.session_sql = {
             instance
             for session in index.folder.sessions
@@ -256,6 +259,7 @@ class _Builder:
             self.graph,
             fields,
             list(self.diagnostics),
+            self.definitions,
         )
 
     # ------------------------------------------------------------- أدوات الرسم
@@ -333,6 +337,7 @@ class _Builder:
                 scope.missing.add(instance.name)
                 return
             scope.resolved[instance.name] = transformation
+            self._define(scope, instance, transformation)
             for port in transformation.ports:
                 self._node(
                     NodeId(path, port.name),
@@ -340,6 +345,12 @@ class _Builder:
                     expression=port.expression,
                     datatype=port.datatype,
                 )
+
+    def _define(
+        self, scope: _Scope, instance: Instance, item: Transformation | Table | Mapping
+    ) -> None:
+        if not scope.path:
+            self.definitions[instance.name] = item
 
     def _add_table(self, scope: _Scope, instance: Instance, path: tuple[str, ...]) -> None:
         name = instance.transformation_name or instance.name
@@ -356,6 +367,7 @@ class _Builder:
             self._warn(code, path, detail=f"{instance.type} {name}")
             scope.missing.add(instance.name)
             return
+        self._define(scope, instance, table)
         kind = Kind.SOURCE if instance.type == "SOURCE" else Kind.TARGET
         for item in table.fields:
             self._node(
@@ -377,6 +389,7 @@ class _Builder:
             self._warn(code, path, detail=f"MAPPLET {name}")
             scope.missing.add(instance.name)
             return
+        self._define(scope, instance, mapplet)
         if id(mapplet) in scope.ancestors:
             self._warn(Code.MAPPLET_RECURSION, path, detail=name)
             scope.missing.add(instance.name)

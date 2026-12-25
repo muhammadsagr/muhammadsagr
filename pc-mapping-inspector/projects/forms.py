@@ -11,6 +11,14 @@ class ProjectForm(forms.ModelForm):
         fields = ["name", "description"]
         widgets = {"description": forms.Textarea(attrs={"rows": 4})}
 
+    def clean_name(self):
+        # قيد القاعدة مشروط بحقل خارج النموذج، فلا يفحصه Django هنا.
+        name = self.cleaned_data["name"]
+        others = Project.objects.filter(name=name, is_deleting=False).exclude(pk=self.instance.pk)
+        if others.exists():
+            raise forms.ValidationError("يوجد مشروع بهذا الاسم.")
+        return name
+
 
 class ProjectDeleteForm(forms.Form):
     name = forms.CharField(label="اكتب اسم المشروع للتأكيد")

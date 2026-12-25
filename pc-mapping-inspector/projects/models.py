@@ -3,15 +3,24 @@ from django.db import models
 
 
 class Project(models.Model):
-    name = models.CharField("الاسم", max_length=120, unique=True)
+    name = models.CharField("الاسم", max_length=120)
     description = models.TextField("الوصف", blank=True)
     created_at = models.DateTimeField("تاريخ الإنشاء", auto_now_add=True)
+    # يختفي المشروع فوراً، ثم يحذف العامل نتائجه لأنها قد تبلغ ملايين الصفوف.
+    is_deleting = models.BooleanField(default=False, editable=False)
     members = models.ManyToManyField(
         settings.AUTH_USER_MODEL, through="Membership", related_name="projects"
     )
 
     class Meta:
         ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["name"],
+                condition=models.Q(is_deleting=False),
+                name="unique_project_name",
+            )
+        ]
 
     def __str__(self):
         return self.name

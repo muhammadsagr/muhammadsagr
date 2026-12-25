@@ -4,8 +4,14 @@ import pytest
 
 from accounts.models import User
 from projects.models import Membership, Project, Role
+from uploads.models import Status, Upload
 
 PASSWORD = "correct-horse-battery"
+
+
+@pytest.fixture(autouse=True)
+def private_storage(settings, tmp_path):
+    settings.UPLOAD_ROOT = tmp_path / "uploads"
 
 
 @pytest.fixture
@@ -27,6 +33,14 @@ def world(db):
         ),
         editor_member=Membership.objects.create(
             project=one, user=people["editor"], role=Role.EDITOR
+        ),
+        upload=Upload.objects.create(
+            project=one,
+            original_name="a.xml",
+            environment="dev",
+            sha256="0" * 64,
+            size=1,
+            status=Status.DONE,
         ),
         outsider_member=Membership.objects.create(
             project=two, user=people["outsider"], role=Role.EDITOR

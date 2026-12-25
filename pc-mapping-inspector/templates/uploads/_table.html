@@ -1,0 +1,28 @@
+<div id="uploads"{% if polling %} hx-get="{{ request.get_full_path }}" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+{% if object_list %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>الملف</th><th>البيئة</th><th>الإصدار</th><th>الحجم</th><th>رفعه</th><th>رُفع في</th><th>الحالة</th></tr></thead>
+  <tbody>
+  {% for upload in object_list %}
+    <tr>
+      <td><a class="tech" href="{% url 'uploads:detail' project.pk upload.pk %}">{{ upload.original_name }}</a></td>
+      <td>{{ upload.get_environment_display }}</td>
+      <td><bdi>{{ upload.version|default:"—" }}</bdi></td>
+      <td><bdi>{{ upload.size|filesizeformat }}</bdi></td>
+      <td><bdi>{{ upload.uploaded_by.display_name|default:"—" }}</bdi></td>
+      <td><span class="tech">{{ upload.created_at|date:"Y-m-d H:i" }}</span></td>
+      <td>{% include "uploads/_badge.html" %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="empty">
+  <h2>لا توجد ملفات</h2>
+  <p>{% if can_edit %}ارفع أول ملف XML مُصدَّر من PowerCenter.{% else %}لم يرفع أعضاء المشروع أي ملف بعد.{% endif %}</p>
+</div>
+{% endif %}
+</div>

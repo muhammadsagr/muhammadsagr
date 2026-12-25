@@ -1,0 +1,9 @@
+<section id="status" class="status"{% if upload.is_active %} hx-get="{{ request.path }}" hx-trigger="every 3s" hx-swap="outerHTML"{% elif request.headers.HX_Request %} data-reload{% endif %} aria-live="polite">
+  <p>{% include "uploads/_badge.html" %}
+  {% if upload.status == "queued" %}ينتظر دوره في التحليل.
+  {% elif upload.status == "processing" %}بدأ التحليل <span class="tech">{{ upload.started_at|date:"H:i:s" }}</span>. يمكنك مغادرة الصفحة.
+  {% elif upload.status == "failed" %}{{ upload.error }}
+  {% endif %}</p>
+  {% if upload.waits_too_long %}<p class="notice warning">ينتظر الملف منذ أكثر من 5 دقائق. إن لم توجد ملفات قبله فقد تكون خدمة المعالجة متوقفة.</p>{% endif %}
+  {% if upload.status == "failed" and upload.analyzed_at %}<p>النتائج أدناه من آخر تحليل ناجح.</p>{% endif %}
+</section>

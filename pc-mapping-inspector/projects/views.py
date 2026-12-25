@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
 from django.views import View
 from django.views.generic import CreateView, FormView, ListView, TemplateView, UpdateView
+from django_q.tasks import async_task
 
 from accounts.permissions import AdminRequiredMixin
 from audit.models import Action
@@ -30,6 +31,9 @@ class ProjectListView(ListView):
 
 class ProjectDashboardView(ProjectAccessMixin, TemplateView):
     template_name = "projects/dashboard.html"
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(uploads=self.project.uploads.visible()[:5], **kwargs)
 
 
 class ProjectCreateView(AdminRequiredMixin, CreateView):
@@ -85,7 +89,9 @@ class ProjectDeleteView(ProjectAccessMixin, FormView):
 
     def form_valid(self, form):
         record(self.request, Action.PROJECT_DELETED, project=self.project, target=self.project.name)
-        self.project.delete()
+        self.project.is_deleting = True
+        self.project.save(update_fields=["is_deleting"])
+        async_task("uploads.tasks.delete_project", self.project.pk)
         messages.success(self.request, "حُذف المشروع.")
         return super().form_valid(form)
 

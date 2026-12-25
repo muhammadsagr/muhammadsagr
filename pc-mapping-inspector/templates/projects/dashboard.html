@@ -3,8 +3,26 @@
 {% block content %}
 <h1>لوحة المشروع</h1>
 {% if project.description %}<p class="description"><bdi>{{ project.description|linebreaksbr }}</bdi></p>{% endif %}
+{% if uploads %}
+<h2>آخر الملفات</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>الملف</th><th>البيئة</th><th>عدد الـ Mappings</th><th>الحالة</th></tr></thead>
+  <tbody>
+  {% for upload in uploads %}
+    <tr>
+      <td><a class="tech" href="{% url 'uploads:detail' project.pk upload.pk %}">{{ upload.original_name }}</a></td>
+      <td>{{ upload.get_environment_display }}</td>
+      <td>{% if upload.analyzed_at %}{{ upload.element_counts.MAPPING|default:0 }}{% else %}—{% endif %}</td>
+      <td>{% include "uploads/_badge.html" %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
 <div class="empty">
   <h2>لا توجد ملفات بعد</h2>
-  <p>تظهر هنا أعداد الـ Mappings والمخالفات بعد إضافة رفع الملفات.</p>
+  {% if can_edit %}<p><a class="button primary" href="{% url 'uploads:create' project.pk %}">رفع ملف</a></p>
+  {% else %}<p>لم يرفع أعضاء المشروع أي ملف بعد.</p>{% endif %}
 </div>
+{% endif %}
 {% endblock %}

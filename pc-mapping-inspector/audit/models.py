@@ -15,6 +15,10 @@ class Action(models.TextChoices):
     MEMBER_ADDED = "member_added", "إضافة عضو"
     MEMBER_CHANGED = "member_changed", "تغيير دور عضو"
     MEMBER_REMOVED = "member_removed", "إزالة عضو"
+    UPLOAD_CREATED = "upload_created", "رفع ملف"
+    UPLOAD_REANALYZED = "upload_reanalyzed", "إعادة تحليل ملف"
+    UPLOAD_DELETED = "upload_deleted", "حذف ملف ونتائجه"
+    FILE_EXPIRED = "file_expired", "حذف ملف أصلي بعد مدة الحفظ"
 
 
 class AuditLog(models.Model):

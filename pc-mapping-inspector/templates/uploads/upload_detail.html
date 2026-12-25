@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ upload.original_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1><span class="tech">{{ upload.original_name }}</span></h1>
+  <div class="inline">
+    {% if can_edit and upload.can_analyze %}
+    <form method="post" action="{% url 'uploads:analyze' project.pk upload.pk %}">{% csrf_token %}<button>إعادة التحليل</button></form>
+    {% endif %}
+    {% if is_admin %}
+    <details class="confirm">
+      <summary class="danger-text">حذف الملف</summary>
+      <form method="post" action="{% url 'uploads:delete' project.pk upload.pk %}">
+        {% csrf_token %}<p>يُحذف الملف وكل نتائجه نهائياً.</p><button class="danger">حذف نهائي</button>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+</div>
+{% include "uploads/_status.html" %}
+<dl class="facts">
+  <div><dt>البيئة</dt><dd>{{ upload.get_environment_display }}</dd></div>
+  <div><dt>الإصدار</dt><dd><bdi>{{ upload.version|default:"—" }}</bdi></dd></div>
+  <div><dt>الحجم</dt><dd><bdi>{{ upload.size|filesizeformat }}</bdi></dd></div>
+  <div><dt>الملف الأصلي</dt><dd>{% if upload.stored_name %}محفوظ مؤقتاً{% else %}حُذف بعد مدة الحفظ{% endif %}</dd></div>
+  <div><dt>البصمة SHA-256</dt><dd><span class="tech hash">{{ upload.sha256 }}</span></dd></div>
+</dl>
+{% if upload.analyzed_at %}
+<h2>العناصر المحللة</h2>
+<div class="table-wrap compact"><table>
+  <thead><tr><th>العنصر</th><th>العدد</th></tr></thead>
+  <tbody>{% for tag, total in upload.element_counts.items %}<tr><td><span class="tech">{{ tag }}</span></td><td>{{ total }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<h2 id="diagnostics">التحذيرات</h2>
+{% if summary %}
+<ul class="filters">
+  <li><a href="{{ request.path }}#diagnostics"{% if not code %} aria-current="true"{% endif %}>الكل</a></li>
+  {% for row in summary %}
+  <li><a href="?code={{ row.code }}#diagnostics"{% if code == row.code %} aria-current="true"{% endif %}>{{ row.message }} ({{ row.total }})</a></li>
+  {% endfor %}
+</ul>
+<div class="table-wrap"><table>
+  <thead><tr><th>المستوى</th><th>الوصف</th><th>الموضع</th><th>التفصيل</th></tr></thead>
+  <tbody>
+  {% for item in object_list %}
+    <tr>
+      <td>{% if item.level == "warning" %}تحذير{% else %}معلومة{% endif %}</td>
+      <td>{{ item.message }}{% if item.count > 1 %} ({{ item.count }}){% endif %}</td>
+      <td><span class="tech">{{ item.location|default:"—" }}</span></td>
+      <td><span class="tech">{{ item.detail|default:"—" }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% include "partials/pagination.html" %}
+{% else %}
+<p>لا توجد تحذيرات.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -13,13 +13,14 @@ PUBLIC = {"login"}
 ANY_USER = {"logout", "password_change", "projects:list"}
 
 
-def all_routes(patterns=None, prefix=""):
+def all_routes(patterns=None, prefix="", outer=frozenset()):
     for item in get_resolver().url_patterns if patterns is None else patterns:
         if isinstance(item, URLPattern):
-            yield prefix + (item.name or ""), set(item.pattern.converters)
+            yield prefix + (item.name or ""), outer | set(item.pattern.converters)
         else:
             namespace = f"{prefix}{item.namespace}:" if item.namespace else prefix
-            yield from all_routes(item.url_patterns, namespace)
+            inherited = outer | set(item.pattern.converters)
+            yield from all_routes(item.url_patterns, namespace, inherited)
 
 
 ROUTES = list(all_routes())
@@ -33,6 +34,7 @@ def url(route, world):
         "project_id": world.one.pk,
         "membership_id": world.viewer_member.pk,
         "user_id": world.viewer.pk,
+        "upload_id": world.upload.pk,
     }
     return reverse(name, kwargs={p: values[p] for p in parameters})
 
@@ -42,7 +44,9 @@ def ids(routes):
 
 
 def test_route_discovery_found_the_known_pages():
-    assert {"projects:dashboard", "projects:member_role"} <= set(ids(PROJECT_ROUTES))
+    assert {"projects:dashboard", "projects:member_role", "uploads:detail"} <= set(
+        ids(PROJECT_ROUTES)
+    )
     assert {"users:list", "users:password", "projects:create"} <= set(ids(ADMIN_ROUTES))
 
 

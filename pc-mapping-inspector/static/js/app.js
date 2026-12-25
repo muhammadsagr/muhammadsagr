@@ -16,3 +16,18 @@ window.addEventListener("pageshow", (event) => {
   document.documentElement.classList.remove("loading");
   for (const button of document.querySelectorAll("button")) button.disabled = false;
 });
+
+// التحديث الدوري: إذا انتهت الجلسة يعيد الخادم صفحة الدخول، فلا نضعها داخل الجدول.
+document.addEventListener("htmx:beforeSwap", (event) => {
+  const { xhr, requestConfig } = event.detail;
+  const requested = new URL(requestConfig.path, location.href).pathname;
+  if (xhr.responseURL && new URL(xhr.responseURL).pathname !== requested) {
+    event.detail.shouldSwap = false;
+    location.reload();
+  }
+});
+
+// عند انتهاء التحليل تُحمّل الصفحة كاملة لعرض النتائج.
+document.addEventListener("htmx:afterSwap", () => {
+  if (document.querySelector("[data-reload]")) location.reload();
+});

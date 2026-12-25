@@ -80,6 +80,19 @@ def parse_file(source: str | PathLike[str] | BinaryIO) -> ParsedFile:
     return _Parser().parse(source)
 
 
+def check_header(source: BinaryIO) -> None:
+    """يفحص أول الملف فقط: XML من PowerCenter وبلا كيانات. يرفع الأخطاء نفسها."""
+    try:
+        _, root = next(
+            etree.iterparse(
+                source, events=("start",), load_dtd=False, no_network=True, resolve_entities=False
+            )
+        )
+    except (etree.XMLSyntaxError, StopIteration) as exc:
+        raise MalformedXMLError("الملف ليس XML سليماً") from exc
+    _Parser._check_document(root)
+
+
 class _Parser:
     def __init__(self) -> None:
         self.result = ParsedFile()
