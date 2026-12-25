@@ -1,0 +1,33 @@
+<div id="results">
+{% if searched %}
+<ul class="filters" aria-label="أقسام البحث">
+  {% for key, label in sections %}<li><a href="{% url 'inspector:search' project.pk %}{% querystring in=key page=None %}"{% if key == section %} aria-current="true"{% endif %}>{{ label }}</a></li>{% endfor %}
+</ul>
+{% if rows %}
+<p class="muted">{% if capped %}عُرضت أول {{ paginator.count }} نتيجة. حدد نص البحث أكثر لتصل إلى الباقي.{% else %}{{ paginator.count }} نتيجة{% endif %}</p>
+<div class="table-wrap"><table class="top">
+{% if section == "tables" %}
+  <thead><tr><th>الجدول</th><th>Mappings تقرأ منه</th><th>تكتب فيه</th><th>تبحث فيه (Lookup)</th></tr></thead>
+  <tbody>{% for row in rows %}<tr><td><a class="tech" href="{% url 'inspector:impact' project.pk %}?upload={{ form.selected_upload.pk }}&amp;table={{ row.name|urlencode:'' }}">{{ row.name }}</a></td><td>{{ row.source }}</td><td>{{ row.target }}</td><td>{{ row.lookup }}</td></tr>{% endfor %}</tbody>
+{% elif section == "columns" %}
+  <thead><tr><th>الحقل</th><th>الجدول</th><th>نوع الجدول</th><th>البيانات</th><th>مستخدم في</th></tr></thead>
+  <tbody>{% for port in rows %}<tr><td><a class="tech" href="{% url 'inspector:impact' project.pk %}?upload={{ form.selected_upload.pk }}&amp;table={{ port.transformation.name|urlencode:'' }}&amp;column={{ port.name|urlencode:'' }}{% if port.transformation.type == 'TARGET' %}&amp;direction=up{% endif %}">{{ port.name }}</a></td><td><span class="tech">{{ port.transformation.name }}</span></td><td>{% if port.transformation.type == "SOURCE" %}مصدر{% else %}هدف{% endif %}</td><td><span class="tech">{{ port.datatype }}</span></td><td>{% include "inspector/_usage.html" with item=port.transformation %}</td></tr>{% endfor %}</tbody>
+{% elif section == "ports" %}
+  <thead><tr><th>المنفذ</th><th>التحويل</th><th>نوع التحويل</th><th>مستخدم في</th></tr></thead>
+  <tbody>{% for port in rows %}<tr><td><span class="tech">{{ port.name }}</span></td><td><span class="tech">{{ port.transformation.name }}</span></td><td><span class="tech">{{ port.transformation.type }}</span></td><td>{% include "inspector/_usage.html" with item=port.transformation %}</td></tr>{% endfor %}</tbody>
+{% elif section == "expressions" %}
+  <thead><tr><th>التعبير</th><th>المنفذ</th><th>التحويل</th><th>مستخدم في</th></tr></thead>
+  <tbody>{% for port in rows %}<tr><td>{% include "inspector/_excerpt.html" with text=port.excerpt %}</td><td><span class="tech">{{ port.name }}</span></td><td><span class="tech">{{ port.transformation.name }}</span></td><td>{% include "inspector/_usage.html" with item=port.transformation %}</td></tr>{% endfor %}</tbody>
+{% else %}
+  <thead><tr><th>الخاصية والنص</th><th>العنصر</th><th>النوع</th><th>مستخدم في</th></tr></thead>
+  <tbody>{% for owner in rows %}<tr><td>{% for name, text in owner.matches %}<div><span class="tech muted">{{ name }}</span><br>{% include "inspector/_excerpt.html" %}</div>{% endfor %}</td><td><span class="tech">{{ owner.name }}</span></td><td><span class="tech">{{ owner.type }}</span></td><td>{% include "inspector/_owner.html" %}</td></tr>{% endfor %}</tbody>
+{% endif %}
+</table></div>
+{% include "partials/pagination.html" %}
+{% else %}<div class="empty"><h2>لا توجد نتائج في «{% for key, label in sections %}{% if key == section %}{{ label }}{% endif %}{% endfor %}»</h2><p>جرّب قسماً آخر، أو نصاً أقصر.</p></div>{% endif %}
+{% elif request.GET.q and form.q.errors %}
+<p class="danger-text" role="alert">{{ form.q.errors.0 }}</p>
+{% else %}
+<div class="empty"><h2>ابحث في الملف المختار</h2><p>لا يفرق البحث بين الأحرف الكبيرة والصغيرة. قيم SQL المكتوبة في الـ Sessions غير مشمولة.</p></div>
+{% endif %}
+</div>

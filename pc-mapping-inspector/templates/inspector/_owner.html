@@ -1,0 +1,1 @@
+{% if owner.instance %}<a class="tech" href="{% url 'inspector:instances' project.pk owner.instance.mapping_id %}?open={{ owner.instance.pk }}#instance-{{ owner.instance.pk }}">{{ owner.instance.mapping.name }}</a>{% else %}{% include "inspector/_usage.html" with item=owner.transformation %}{% endif %}

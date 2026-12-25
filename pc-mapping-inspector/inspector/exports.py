@@ -7,11 +7,13 @@ from django.http import FileResponse
 
 from core.export import Sheet, write_workbook
 
-from .models import Mapping, Port
+from .impact import attach_mappings
+from .models import KIND_LABELS, LineageStatus, Mapping, Port
 from .queries import attach_nodes, definitions
 
 CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 _CHUNK = 500
+_EFFECT = {True: "القيمة", False: "الصفوف"}
 
 
 def workbook_response(filename: str, sheets: list[Sheet]) -> FileResponse:
@@ -172,3 +174,63 @@ def _ports(items) -> Iterator[tuple]:
                 port.expression,
                 port.description,
             )
+
+
+def impact_sheets(choice, result, mentions) -> list[Sheet]:
+    """``choice`` هو اختيار المستخدم: الملف والجدول والحقل والاتجاه."""
+    upload = choice.upload
+    summary = [
+        ("الاختيار", choice.subject),
+        ("الاتجاه", "ما يتأثر به" if choice.downstream else "ما يعتمد عليه"),
+        ("الملف", upload.original_name),
+        ("البيئة", upload.get_environment_display()),
+        ("الإصدار", upload.version),
+        ("البصمة SHA-256", upload.sha256),
+        ("عدد الحقول", len(result.reached)),
+        ("عدد الـ Mappings", len(result.mappings)),
+        ("النتيجة", "مقطوعة: تجاوزت الحد" if result.truncated else "كاملة ضمن حدود التحليل"),
+    ]
+    return [
+        Sheet("ملخص", [("البند", 24, False), ("القيمة", 70, True)], summary),
+        Sheet(
+            "الأثر",
+            [
+                ("الجدول", 30, True),
+                ("الحقل", 30, True),
+                ("النوع", 14, False),
+                ("عدد الخطوات", 12, False),
+                ("الأثر", 12, False),
+                ("المجلد", 24, True),
+                ("الـ Mapping", 40, True),
+                ("حقل الهدف في الـ Mapping", 40, True),
+                ("أثره في هذا الـ Mapping", 16, False),
+                ("حالة النسب", 14, False),
+            ],
+            _impact_rows(result),
+        ),
+        Sheet(
+            "SQL يذكر الجدول",
+            [("العنصر", 30, True), ("النوع", 24, True), ("الخصائص", 50, True)]
+            + [("يذكر الحقل", 12, False)],
+            ((o.name, o.type, "\n".join(names), "نعم" if c else "") for o, names, c in mentions),
+        ),
+    ]
+
+
+def _impact_rows(result) -> Iterator[tuple]:
+    for start in range(0, len(result.reached), _CHUNK):
+        for row in attach_mappings(result.reached[start : start + _CHUNK]):
+            item = row["item"]
+            for route in row["routes"]:
+                yield (
+                    item.field.table,
+                    item.field.column,
+                    KIND_LABELS.get(item.field.kind, "حقل"),
+                    item.distance,
+                    _EFFECT[item.in_value],
+                    route["mapping"].folder.name,
+                    route["mapping"].name,
+                    str(route["target"]),
+                    _EFFECT[route["in_value"]],
+                    LineageStatus(route["status"]).label,
+                )

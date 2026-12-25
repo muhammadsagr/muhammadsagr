@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}تحليل الأثر {{ subject }}{% endblock %}
+{% block head %}{% if ready and rows %}{% include "inspector/_graph_assets.html" %}{% endif %}{% endblock %}
+{% block content %}
+<h1>تحليل الأثر</h1>
+{% if form.selected_upload %}
+<form method="get" class="filter-bar">
+  <div>{{ form.table.label_tag }}{{ form.table }}</div>
+  {% if ready %}<div>{{ form.column.label_tag }}{{ form.column }}</div>{% endif %}
+  <div>{{ form.direction.label_tag }}{{ form.direction }}</div>
+  <div>{{ form.upload.label_tag }}{{ form.upload }}</div>
+  <div class="actions"><button class="primary">تحليل</button></div>
+  <datalist id="tables">{% for name in tables %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+</form>
+{% if unknown %}
+<div class="empty"><h2>لا يوجد جدول باسم <span class="tech">{{ typed }}</span> في هذا الملف</h2>
+{% if suggestions %}<p>هل تقصد:</p><ul class="nodes">{% for name in suggestions %}<li><a class="tech" href="{% querystring table=name column=None page=None %}">{{ name }}</a></li>{% endfor %}</ul>{% else %}<p>ابحث عنه في <a href="{% url 'inspector:search' project.pk %}">صفحة البحث</a>.</p>{% endif %}</div>
+{% elif not ready %}
+<div class="empty"><h2>اختر جدولاً</h2><p>تعرض الصفحة كل ما يتأثر بتغييره، أو كل ما يعتمد عليه، عبر كل الـ Mappings في الملف.</p></div>
+{% else %}
+<div class="page-head">
+  <h2>{% if downstream %}ما يتأثر بتغيير{% else %}ما يعتمد عليه{% endif %} <span class="tech">{{ subject }}</span></h2>
+  <a class="button" href="{% url 'inspector:impact_export' project.pk %}{% querystring page=None %}">تصدير Excel</a>
+</div>
+{% if rows %}
+<dl class="summary">
+  <div><dt>Mappings</dt><dd>{{ totals.mappings }}</dd></div>
+  <div><dt>جداول</dt><dd>{{ totals.tables }}</dd></div>
+  <div><dt>{% if downstream %}حقول متأثرة{% else %}حقول ومصادر{% endif %}</dt><dd>{{ totals.fields }}</dd></div>
+  <div><dt>منها في القيمة</dt><dd>{{ totals.in_value }}</dd></div>
+</dl>
+{% if truncated %}<p class="notice warning">الأثر واسع، فتوقف التتبع عند {{ totals.fields }} حقل. اختر حقلاً واحداً لنتيجة أدق.</p>{% endif %}
+{% url 'inspector:impact_data' project.pk as data_url %}
+{% querystring page=None as data_query %}
+{% include "inspector/_graph.html" with label="رسم الأثر. تجد المحتوى نفسه في الجدول بعده." %}
+<h2 class="section">التفاصيل</h2>
+<div class="table-wrap"><table class="top">
+  <thead><tr><th>الحقل</th><th>الأثر</th><th>الخطوات</th><th>عبر</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <td>{% if row.item.field.is_column %}<a class="tech" href="{% querystring table=row.item.field.table column=row.item.field.column page=None %}">{{ row.item.field }}</a>{% else %}<span class="tech">{{ row.item.field }}</span>{% endif %}</td>
+      <td>{% if row.item.in_value %}القيمة{% else %}الصفوف{% endif %}</td>
+      <td>{{ row.item.distance }}</td>
+      <td><ul class="nodes">{% for route in row.routes %}<li><a class="tech" href="{% url 'inspector:field' project.pk route.mapping.pk route.lineage %}">{{ route.mapping.name }}</a>{% if not downstream %} <span class="muted">إلى</span> <span class="tech">{{ route.target }}</span>{% endif %}{% if route.status != "complete" %} <span class="badge {{ route.status }}">{% if route.status == "approximate" %}تقديري{% else %}ناقص{% endif %}</span>{% endif %}</li>{% endfor %}{% if row.hidden %}<li class="muted">و{{ row.hidden }} غيرها في ملف Excel</li>{% endif %}</ul></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="empty"><h2>لا يوجد أثر في هذا الاتجاه</h2><p>{% if downstream %}لا يصل {{ subject }} إلى أي حقل هدف.{% else %}لا يُكتب في {{ subject }} أي Mapping في هذا الملف.{% endif %} جرّب الاتجاه الآخر.</p></div>
+{% endif %}
+{% if mentions %}
+<h2 class="section">SQL مخصص يذكر <span class="tech">{{ table }}</span></h2>
+<p>لا يُحلَّل نص SQL، فقد يكون لهذه العناصر أثر لا يظهر أعلاه. راجعها يدوياً.</p>
+<div class="table-wrap"><table class="top">
+  <thead><tr><th>العنصر</th><th>الخاصية</th>{% if column %}<th>يذكر الحقل</th>{% endif %}<th>مستخدم في</th></tr></thead>
+  <tbody>{% for owner, names, has_column in mentions %}<tr><td><span class="tech">{{ owner.name }}</span></td><td>{% for name in names %}<span class="tech">{{ name }}</span> {% endfor %}</td>{% if column %}<td>{% if has_column %}نعم{% else %}—{% endif %}</td>{% endif %}<td>{% include "inspector/_owner.html" %}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endif %}
+{% else %}
+{% include "inspector/_no_results.html" %}
+{% endif %}
+{% endblock %}

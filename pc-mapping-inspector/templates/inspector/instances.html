@@ -9,13 +9,13 @@
 {% endif %}
 <h2>التحويلات</h2>
 {% for instance in instances %}
-<details class="instance">
+<details class="instance" id="instance-{{ instance.pk }}"{% if instance.pk == opened %} open{% endif %}>
   <summary><span class="tech">{{ instance.name }}</span> <span class="muted tech">{{ instance.transformation_type|default:instance.type }}</span>
   {% if not instance.transformation_id and not instance.mapplet_id %}<span class="badge failed">التعريف غير موجود</span>{% endif %}</summary>
   {% if instance.mapplet_id %}
   <p><a href="{% url 'inspector:instances' project.pk instance.mapplet_id %}">فتح الـ Mapplet <span class="tech">{{ instance.mapplet.name }}</span></a></p>
   {% else %}
-  <div hx-get="{% url 'inspector:instance' project.pk mapping.pk instance.pk %}" hx-trigger="toggle once from:closest details"><p class="muted">جارٍ التحميل…</p></div>
+  <div hx-get="{% url 'inspector:instance' project.pk mapping.pk instance.pk %}" hx-trigger="{% if instance.pk == opened %}load{% else %}toggle once from:closest details{% endif %}"><p class="muted">جارٍ التحميل…</p></div>
   {% endif %}
 </details>
 {% empty %}<div class="empty"><h2>لا توجد تحويلات</h2></div>{% endfor %}

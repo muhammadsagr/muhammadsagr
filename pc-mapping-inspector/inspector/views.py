@@ -94,7 +94,12 @@ class MappingInstancesView(MappingMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         instances = self.mapping.instances.select_related("transformation", "mapplet")
-        return super().get_context_data(instances=instances.order_by("pk"), **kwargs)
+        opened = self.request.GET.get("open", "")
+        return super().get_context_data(
+            instances=instances.order_by("pk"),
+            opened=int(opened) if opened.isdecimal() else None,
+            **kwargs,
+        )
 
 
 class InstanceView(MappingMixin, TemplateView):

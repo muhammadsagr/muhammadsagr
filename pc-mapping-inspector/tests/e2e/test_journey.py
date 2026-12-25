@@ -87,4 +87,13 @@ def test_upload_to_export(page, live_server, problems, tmp_path):
     download.value.save_as(target)
     rows = load_workbook(target)["نسب الحقول"].iter_rows(min_row=2, values_only=True)
     assert {r[1]: r[2] for r in rows}["NOTES"] == "غير موصول"
+
+    page.click("nav >> text=البحث")
+    page.fill("[name=q]", "first_name")
+    page.press("[name=q]", "Enter")
+    page.click("text=حقول الجداول")
+    page.click("td >> text=FIRST_NAME")
+    expect(page.locator("h2").first).to_contain_text("CUSTOMERS.FIRST_NAME")
+    expect(page.locator("#graph")).to_have_attribute("data-nodes", "2")
+    expect(page.locator("table")).to_contain_text("DIM_CUSTOMER.FULL_NAME")
     assert problems == []

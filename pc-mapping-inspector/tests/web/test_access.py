@@ -100,7 +100,11 @@ INSPECTOR_ROUTES = [r for r in PROJECT_ROUTES if r[0].startswith("inspector:")]
 @pytest.mark.parametrize("route", INSPECTOR_ROUTES, ids=ids(INSPECTOR_ROUTES))
 def test_viewer_reads_and_exports_but_never_posts(login, world, route):
     client = login("viewer")
-    assert client.get(url(route, world)).status_code == 200
+    response = client.get(url(route, world))
+    if route[0] == "inspector:impact_export":  # دون جدول مختار يعود إلى صفحة الاختيار
+        assert response.url.startswith(reverse("inspector:impact", args=[world.one.pk]))
+    else:
+        assert response.status_code == 200
     assert client.post(url(route, world)).status_code in (403, 405)
 
 

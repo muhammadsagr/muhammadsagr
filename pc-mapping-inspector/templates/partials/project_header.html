@@ -9,6 +9,10 @@
     <a href="{{ uploads_url }}"{% if uploads_url in request.path %} aria-current="page"{% endif %}>الملفات</a>
     {% url 'inspector:list' project.pk as mappings_url %}
     <a href="{{ mappings_url }}"{% if mappings_url in request.path %} aria-current="page"{% endif %}>الـ Mappings</a>
+    {% url 'inspector:search' project.pk as search_url %}
+    <a href="{{ search_url }}"{% if request.path == search_url %} aria-current="page"{% endif %}>البحث</a>
+    {% url 'inspector:impact' project.pk as impact_url %}
+    <a href="{{ impact_url }}"{% if request.path == impact_url %} aria-current="page"{% endif %}>تحليل الأثر</a>
     {% if is_admin %}
     <a href="{{ members_url }}"{% if request.path == members_url %} aria-current="page"{% endif %}>الأعضاء</a>
     <a href="{{ update_url }}"{% if request.path == update_url %} aria-current="page"{% endif %}>الإعدادات</a>

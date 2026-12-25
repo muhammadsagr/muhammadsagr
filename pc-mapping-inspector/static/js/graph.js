@@ -13,6 +13,8 @@ const STYLE = {
   port: ["#ffffff", "#66767f", "منفذ"],
   condition: ["#fdf1d6", "#a87514", "شرط"],
   lookup: ["#dcefe4", "#2f7a55", "Lookup"],
+  seed: ["#cfe8ee", "#0b6477", "اختيارك"],
+  field: ["#ffffff", "#66767f", "جدول أو حقل"],
   missing: ["#fbe9e7", "#a3271f", "ناقص أو غير محلول"],
   fixed: ["#e4eaed", "#46555e", "ثابت أو معامل أو قيمة مولّدة"],
 };
@@ -24,6 +26,7 @@ const GROUPS = {
 
 const styleOf = (node) => (node.missing ? "missing" : (GROUPS[node.kind] ?? node.kind));
 const MIN_READABLE_ZOOM = 0.55;
+const MAX_START_ZOOM = 1.2;
 const CHARACTER_WIDTH = 7.9; // خط monospace بحجم 13
 
 const shorten = (text) => (text.length > 34 ? `${text.slice(0, 32)}…` : text);
@@ -113,12 +116,17 @@ function draw({ nodes, edges }) {
     button.addEventListener("click", actions[button.dataset.graph]);
   }
   if (cy.zoom() < MIN_READABLE_ZOOM) {
-    // رسم كبير أو شاشة صغيرة: ابدأ من الهدف عند الحافة اليمنى بحجم مقروء، وزر الملاءمة يعرض الكل.
-    const target = cy.nodes('[group = "target"]');
+    // رسم كبير أو شاشة صغيرة: ابدأ من الهدف أو الاختيار بحجم مقروء، وزر الملاءمة يعرض الكل.
+    const target = cy.nodes('[group = "target"], [group = "seed"]');
     cy.zoom(0.8);
     const start = target.nonempty() ? target.first() : cy.nodes().last();
     cy.center(start);
-    cy.panBy({ x: cy.width() / 2 - start.renderedOuterWidth() / 2 - 20, y: 0 });
+    const side = start.outgoers().nonempty() ? -1 : 1; // نحو الحافة التي لا يمتد منها الرسم
+    cy.panBy({ x: side * (cy.width() / 2 - start.renderedOuterWidth() / 2 - 20), y: 0 });
+  }
+  if (cy.zoom() > MAX_START_ZOOM) {
+    cy.zoom(MAX_START_ZOOM);
+    cy.center();
   }
   box.dataset.nodes = cy.nodes().length; // تنتظره الاختبارات
   return cy;

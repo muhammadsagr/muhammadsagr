@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}البحث {{ project.name }}{% endblock %}
+{% block content %}
+<h1>البحث</h1>
+{% if form.selected_upload %}
+<form method="get" class="filter-bar" role="search" hx-get="{{ request.path }}" hx-target="#results" hx-swap="outerHTML" hx-push-url="true">
+  <div>{{ form.q.label_tag }}{{ form.q }}</div>
+  <div>{{ form.upload.label_tag }}{{ form.upload }}</div>
+  <input type="hidden" name="in" value="{{ section }}">
+  <div class="actions"><button class="primary">بحث</button></div>
+</form>
+{% include "inspector/_search_results.html" %}
+{% else %}
+{% include "inspector/_no_results.html" %}
+{% endif %}
+{% endblock %}
