@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.env
+# ملفات PowerCenter الحقيقية لا تدخل المستودع، والاصطناعية في tests/fixtures فقط
+*.xml
+*.XML
+!tests/fixtures/*.xml
