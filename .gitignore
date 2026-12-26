@@ -3,6 +3,10 @@ __pycache__/
 .venv/
 venv/
 hr_data.csv
+.pytest_cache/
+
+# ملفات العملاء لا تُرفع أبدًا
+*.xlsx
 
 # simple-workflow plugin artifacts (local-only; delete entries to share via git)
 .simple-workflow/

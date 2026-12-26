@@ -47,3 +47,8 @@ requirements.txt    # المكتبات المطلوبة (تُثبَّت تلقا
 ## ملاحظة عن Visual Studio (وليس VS Code)
 إذا كنت تستخدم **Visual Studio 2022**: ثبّت حمل العمل *Python development*، ثم
 `File > Open > Folder`، وافتح الطرفية من `View > Terminal` ونفّذ الخطوات 3 و 5 نفسها.
+
+---
+
+# 📦 مساعد المخزون والمشتريات (نموذج أولي)
+مشروع مستقل في المجلد [`inventory_advisor`](inventory_advisor/README.md): يرفع ملف Excel ويقترح ماذا تشتري وماذا تصرّف.
