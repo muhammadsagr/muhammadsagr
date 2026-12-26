@@ -41,7 +41,7 @@ st.markdown(
     f"""<style>
     .stApp, .stMarkdown, .stSidebar, [data-testid="stMetric"] {{ direction: rtl; text-align: right; }}
     [data-testid="stMetric"] {{ background: rgba(42,120,214,0.07); border-radius: 10px; padding: 12px 16px; }}
-    [data-testid="stHeading"], [data-testid="stHeading"] > div {{ width: 100%; }}
+    .stApp h1, .stApp h2 {{ text-align: right; }}
     .scroll {{ overflow-x: auto; }}
     {report.TABLE_CSS}
     </style>""",
