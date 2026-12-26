@@ -20,6 +20,7 @@ class Action(models.TextChoices):
     UPLOAD_DELETED = "upload_deleted", "حذف ملف ونتائجه"
     RULE_CHANGED = "rule_changed", "تعديل قاعدة فحص"
     FINDINGS_DECIDED = "findings_decided", "تغيير حالة مخالفات"
+    COMPARED = "compared", "مقارنة ملفين"
     EXPORTED = "exported", "تصدير"
     FILE_EXPIRED = "file_expired", "حذف ملف أصلي بعد مدة الحفظ"
 

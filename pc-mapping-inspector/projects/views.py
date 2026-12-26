@@ -9,7 +9,7 @@ from django_q.tasks import async_task
 from accounts.permissions import AdminRequiredMixin
 from audit.models import Action
 from audit.services import record
-from rules.queries import is_pending, severity_totals
+from rules.queries import is_pending, level_totals, severity_totals
 
 from .access import Access, ProjectAccessMixin, visible_projects
 from .forms import MemberAddForm, MemberRoleForm, ProjectDeleteForm, ProjectForm
@@ -39,6 +39,7 @@ class ProjectDashboardView(ProjectAccessMixin, TemplateView):
             uploads=self.project.uploads.visible()[:5],
             latest=latest,
             totals=severity_totals(latest),
+            levels=level_totals(latest),
             pending=is_pending(latest),
             **kwargs,
         )

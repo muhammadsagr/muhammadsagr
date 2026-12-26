@@ -6,6 +6,7 @@
 from django.conf import settings
 from django.db import models
 
+from core.complexity import FACTORS
 from core.rules_engine import MESSAGES, RULES
 
 
@@ -37,8 +38,26 @@ class Rule(models.Model):
         return self.get_code_display()
 
 
+class ComplexityWeights(models.Model):
+    """أوزان المشروع. من لا صف له يعمل بالأوزان الافتراضية."""
+
+    project = models.OneToOneField(
+        "projects.Project",
+        primary_key=True,
+        on_delete=models.CASCADE,
+        related_name="complexity_weights",
+    )
+    weights = models.JSONField(default=dict)
+    medium = models.FloatField("بداية المتوسط")
+    complex = models.FloatField("بداية المعقد")
+    updated_at = models.DateTimeField("آخر تعديل", auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+
 class Check(models.Model):
-    """آخر فحص مكتمل لملف. اختلاف البصمة يعني أن القواعد تغيرت بعده."""
+    """آخر فحص مكتمل لملف. اختلاف البصمة يعني أن القواعد أو الأوزان تغيرت بعده."""
 
     upload = models.OneToOneField(
         "uploads.Upload", primary_key=True, on_delete=models.CASCADE, related_name="check_result"
@@ -111,3 +130,34 @@ class Finding(models.Model):
     @property
     def message_text(self) -> str:
         return MESSAGES.get(self.message, self.message)
+
+
+class Level(models.IntegerChoices):
+    COMPLEX = 3, "معقد"
+    MEDIUM = 2, "متوسط"
+    SIMPLE = 1, "بسيط"
+
+
+class ComplexityScore(models.Model):
+    """تقدير تعقيد Mapping واحد وأسبابه، بأوزان المشروع وقت الفحص."""
+
+    upload = models.ForeignKey("uploads.Upload", on_delete=models.CASCADE, related_name="+")
+    mapping = models.OneToOneField(
+        "inspector.Mapping",
+        on_delete=models.CASCADE,
+        db_constraint=False,
+        related_name="complexity",
+    )
+    points = models.FloatField("الدرجة")
+    level = models.SmallIntegerField("المستوى", choices=Level)
+    reasons = models.JSONField(default=list)  # [[العامل، العدد، النقاط]] الأعلى أولاً
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["upload", "-points"]),
+            models.Index(fields=["upload", "level"]),
+        ]
+
+    @property
+    def reason_rows(self) -> list[tuple[str, int, float]]:
+        return [(FACTORS.get(code, code), n, points) for code, n, points in self.reasons]

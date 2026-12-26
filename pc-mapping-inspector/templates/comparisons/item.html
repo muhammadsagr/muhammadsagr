@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ item.name }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{% url 'comparisons:detail' project.pk comparison.pk %}">الفروق بين ملفين</a> / {{ item.get_kind_display }}</p>
+<div class="page-head">
+  <h1><span class="tech">{{ item.name|default:"(بلا اسم)" }}</span> <span class="badge {{ item.action }}">{{ item.get_action_display }}</span></h1>
+</div>
+<p class="muted"><span class="tech">{{ item.folder }}</span>{% for label, mapping in links %} · <a href="{% url 'inspector:lineage' project.pk mapping.pk %}">فتحه {{ label }}</a>{% endfor %}</p>
+{% if object_list %}
+<div class="table-wrap"><table class="top changes">
+  <thead><tr><th>الفرق</th><th>الموضع</th><th>قبل</th><th>بعد</th></tr></thead>
+  <tbody>
+  {% for change in object_list %}
+    <tr>
+      <td><span class="badge {{ change.action }}">{{ change.action.label }}</span></td>
+      <td>{{ change.part_label }}{% if change.aspect %}، {{ change.aspect_label }}{% endif %}{% if change.element %}<br><span class="tech">{{ change.element }}</span>{% endif %}</td>
+      {% for side in change.sides %}<td>{% if side is None %}<span class="muted">غير موجود</span>{% elif side.0 or side.1 or side.2 %}<span class="tech expr">{{ side.0 }}{% if side.1 %}<mark>{{ side.1 }}</mark>{% endif %}{{ side.2 }}</span>{% elif change.aspect or change.part == "attribute" %}<span class="muted">فارغ</span>{% else %}<span class="muted">موجود</span>{% endif %}</td>{% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="empty"><h2>{% if item.action == "added" %}موجود في الملف الثاني فقط{% else %}موجود في الملف الأول فقط{% endif %}</h2></div>
+{% endif %}
+{% if used_by %}
+<section class="section">
+<h2>تستخدمه هذه الـ Mappings</h2>
+<p>قد يتغير سلوكها وإن لم تظهر معدّلة. يُعرض أول 50.</p>
+<ul class="nodes">{% for mapping in used_by %}<li><a class="tech" href="{% url 'inspector:lineage' project.pk mapping.pk %}">{{ mapping.name }}</a></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,10 +1,12 @@
 from django import forms
 from django.db.models import Q
 
+from core.complexity import FACTORS
 from core.rules_engine import DESCRIBED, LITERALS, RULES, UNCONNECTED
 from inspector.forms import UploadChoiceForm
+from inspector.models import Folder
 
-from .models import DecisionStatus, Finding, Severity
+from .models import ComplexityScore, DecisionStatus, Finding, Level, Severity
 
 MAX_LINES = 200
 
@@ -54,6 +56,59 @@ class FindingFilterForm(UploadChoiceForm):
                 condition |= Q(**{f"{column}__icontains": data["q"]})
             found = found.filter(condition)
         return found.order_by("-severity", "rule", "folder", "mapping_name", "object_name", "pk")
+
+
+class AssessmentFilterForm(UploadChoiceForm):
+    field_order = ["q", "level", "folder", "upload"]
+
+    q = forms.CharField(label="بحث باسم الـ Mapping", required=False, max_length=200)
+    level = forms.ChoiceField(
+        label="المستوى", choices=[("", "كل المستويات"), *Level.choices], required=False
+    )
+    folder = forms.ModelChoiceField(
+        label="المجلد", queryset=None, required=False, empty_label="كل المجلدات"
+    )
+
+    def __init__(self, data, *, project):
+        super().__init__(data, project=project)
+        folders = Folder.objects.filter(upload=self.selected_upload)
+        self.fields["folder"].queryset = folders.order_by("name")
+
+    def results(self):
+        if self.selected_upload is None:
+            return ComplexityScore.objects.none()
+        self.is_valid()
+        data = self.cleaned_data
+        found = ComplexityScore.objects.filter(upload=self.selected_upload)
+        if data.get("q"):
+            found = found.filter(mapping__name__icontains=data["q"])
+        if data.get("level"):
+            found = found.filter(level=data["level"])
+        if data.get("folder"):
+            found = found.filter(mapping__folder=data["folder"])
+        return found.select_related("mapping__folder").order_by("-points", "mapping__name", "pk")
+
+
+class WeightsForm(forms.Form):
+    medium = forms.FloatField(label="يبدأ المتوسط من", min_value=0.1, max_value=10_000)
+    complex = forms.FloatField(label="يبدأ المعقد من", min_value=0.1, max_value=10_000)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for code, label in FACTORS.items():
+            self.fields[code] = forms.FloatField(label=label, min_value=0, max_value=1000)
+        for name in self.fields:
+            self.fields[name].widget.attrs["step"] = "0.1"
+
+    @staticmethod
+    def initial_from(weights) -> dict:
+        return {"medium": weights.medium, "complex": weights.complex, **weights.weights}
+
+    def clean(self):
+        data = {k: round(v, 1) for k, v in super().clean().items()}
+        if {"medium", "complex"} <= data.keys() and data["medium"] >= data["complex"]:
+            self.add_error("complex", "يجب أن يبدأ المعقد من درجة أعلى من المتوسط.")
+        return data
 
 
 class DecisionForm(forms.Form):

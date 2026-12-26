@@ -1,3 +1,3 @@
 <div id="check-state"{% if pending %} hx-get="{% url 'rules:state' project.pk %}{% querystring page=None %}" hx-trigger="every 3s" hx-swap="outerHTML"{% elif finished %} data-reload{% endif %} aria-live="polite">
-{% if pending %}<p class="notice warning">ينتظر هذا الملف الفحص بالقواعد الحالية. المعروض نتيجة آخر فحص، ويتحدث تلقائياً.</p>{% endif %}
+{% if pending %}<p class="notice warning">ينتظر هذا الملف الفحص بالقواعد والأوزان الحالية. المعروض نتيجة آخر فحص، ويتحدث تلقائياً.</p>{% endif %}
 </div>

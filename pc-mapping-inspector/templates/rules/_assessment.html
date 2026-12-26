@@ -1,0 +1,24 @@
+<div id="results">
+{% if object_list %}
+<div class="page-head">
+  <p class="muted">{{ paginator.count }} نتيجة</p>
+  <a class="button" href="{% url 'rules:assessment_export' project.pk %}{% querystring page=None %}">تصدير Excel</a>
+</div>
+<div class="table-wrap"><table class="top">
+  <thead><tr><th>الـ Mapping</th><th>المستوى</th><th>الدرجة</th><th>الأسباب</th></tr></thead>
+  <tbody>
+  {% for item in object_list %}
+    <tr>
+      <td><a class="tech" href="{% url 'inspector:lineage' project.pk item.mapping_id %}">{{ item.mapping.name|default:"(بلا اسم)" }}</a><br><span class="tech muted">{{ item.mapping.folder.name }}</span></td>
+      <td><span class="badge severity-{{ item.level }}">{{ item.get_level_display }}</span></td>
+      <td>{{ item.points|floatformat }}</td>
+      <td><ul class="reasons">{% for label, count, points in item.reason_rows %}<li>{{ label }}: {{ count }} <span class="muted">({{ points|floatformat }} نقطة)</span></li>{% empty %}<li class="muted">لا عوامل</li>{% endfor %}</ul></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="empty"><h2>لا توجد نتائج مطابقة</h2><p>غيّر نص البحث أو خيارات التصفية.</p></div>
+{% endif %}
+</div>

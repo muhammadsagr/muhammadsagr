@@ -16,4 +16,6 @@
   {% endfor %}
   </tbody>
 </table></div>
+<h2 class="section">تقييم الترحيل</h2>
+<p>{% if can_edit %}<a href="{% url 'rules:weights' project.pk %}">أوزان التعقيد</a>{% else %}أوزان التعقيد{% endif %}: {% if weights %}آخر تعديل <bdi>{{ weights.updated_at|date:"Y-m-d H:i" }}</bdi>{% if weights.updated_by %}، <bdi>{{ weights.updated_by.display_name }}</bdi>{% endif %}{% else %}<span class="muted">القيم الافتراضية</span>{% endif %}</p>
 {% endblock %}

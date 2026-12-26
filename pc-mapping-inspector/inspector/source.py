@@ -1,6 +1,6 @@
-"""إعادة بناء نموذج النواة من النتائج المحفوظة، بما تحتاجه القواعد فقط.
+"""إعادة بناء نموذج النواة من النتائج المحفوظة، للفحص والتقييم والمقارنة.
 
-الفحص من القاعدة لا من الملف: الأصل يُحذف بعد مدة الحفظ، وتعديل القواعد لا يستحق
+القراءة من القاعدة لا من الملف: الأصل يُحذف بعد مدة الحفظ، وتعديل القواعد لا يستحق
 تحليلاً جديداً، والنص هنا مرّ على إخفاء بيانات الاعتماد.
 """
 
@@ -12,6 +12,8 @@ from core import model as core
 from inspector.models import Connector, Folder, Instance, Mapping, Port, Transformation
 
 CHUNK = 200  # Mapping في كل دفعة
+_PORT = ("name", "port_type", "datatype", "precision", "scale", "expression", "expression_type")
+_PORT += ("default_value", "group", "ref_field", "description")  # بترتيب core.Port
 
 
 @dataclass
@@ -49,19 +51,21 @@ class Results:
         rows = Transformation.objects.filter(upload_id=self.upload_id, **filters).order_by("pk")
         for chunk in _chunks(rows.iterator(chunk_size=2000), 2000):
             ports = defaultdict(list)
-            columns = ("name", "port_type", "expression", "expression_type", "default_value")
             found = Port.objects.filter(transformation_id__in=[r.pk for r in chunk])
             for owner, *values in (
                 found.order_by("transformation_id", "position")
-                .values_list("transformation_id", *columns, "group", "description")
+                .values_list("transformation_id", *_PORT, "key_type", "nullable")
                 .iterator(chunk_size=5000)
             ):
                 ports[owner].append(values)
             for row in chunk:
                 yield row, _definition(row, ports[row.pk])
 
-    def mappings(self) -> Iterator[LoadedMapping]:
-        rows = Mapping.objects.filter(upload_id=self.upload_id).order_by("pk")
+    def mappings(self, ids: list[int] | None = None) -> Iterator[LoadedMapping]:
+        """كلها أو المطلوب منها. الـ Mapplets أولاً."""
+        rows = Mapping.objects.filter(upload_id=self.upload_id).order_by("-is_mapplet", "pk")
+        if ids is not None:
+            rows = rows.filter(pk__in=ids)
         for chunk in _chunks(rows.iterator(chunk_size=CHUNK), CHUNK):
             ids = [row.pk for row in chunk]
             local, owned = {}, defaultdict(list)
@@ -94,6 +98,7 @@ class Results:
             row.name,
             row.is_mapplet,
             row.description,
+            row.is_valid,
             transformations=transformations,
             instances=[
                 core.Instance(
@@ -109,7 +114,7 @@ class Results:
             connectors=links,
             variables=[
                 core.MappingVariable(
-                    v["name"], default_value=v["default"], description=v["description"]
+                    v["name"], v["datatype"], v["default"], v["is_param"], v["description"]
                 )
                 for v in row.variables
             ],
@@ -132,6 +137,9 @@ def _folder(row: Folder) -> core.Folder:
             core.Session(s["name"], s["mapping"], s["workflow"], s["sql_overrides"])
             for s in row.sessions
         ],
+        shortcuts=[
+            core.Shortcut(s["name"], s["type"], s["ref"], s["folder"]) for s in row.shortcuts
+        ],
     )
 
 
@@ -139,8 +147,10 @@ def _definition(row: Transformation, ports: list) -> core.Transformation | core.
     if row.type in ("SOURCE", "TARGET"):
         return core.Table(
             row.name,
+            row.database_name,
+            owner=row.owner,
             description=row.description,
-            fields=[core.TableField(values[0], description=values[-1]) for values in ports],
+            fields=[core.TableField(v[0], *v[2:5], *v[11:], v[10]) for v in ports],
             attributes=row.attributes,
         )
     return core.Transformation(
@@ -148,20 +158,7 @@ def _definition(row: Transformation, ports: list) -> core.Transformation | core.
         row.type,
         row.description,
         row.reusable,
-        ports=[
-            core.Port(
-                name,
-                port_type,
-                expression=expression,
-                expression_type=expression_type,
-                default_value=default_value,
-                group=group,
-                description=description,
-            )
-            for name, port_type, expression, expression_type, default_value, group, description in (
-                ports
-            )
-        ],
+        ports=[core.Port(*values[:11]) for values in ports],
         groups=[core.Group(g["name"], g["type"], g["expression"]) for g in row.groups],
         attributes=row.attributes,
     )

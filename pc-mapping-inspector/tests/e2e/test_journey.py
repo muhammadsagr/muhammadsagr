@@ -9,6 +9,8 @@ from openpyxl import load_workbook
 from playwright.sync_api import expect
 
 from accounts.models import User
+from comparisons.models import Comparison
+from comparisons.tasks import run_comparison
 from projects.models import Membership, Project, Role
 from rules.checks import check_upload
 from uploads import tasks
@@ -114,10 +116,31 @@ def test_upload_to_export(page, live_server, problems, tmp_path):
     page.click("nav >> text=القواعد")
     page.click("text=وصف غائب")
     page.uncheck("[name=enabled]")
-    page.click("text=حفظ القاعدة")
+    page.click("button.primary")
     page.click("nav >> text=المخالفات")
     expect(page.locator("#check-state")).to_contain_text("ينتظر هذا الملف الفحص")
     check_upload(Upload.objects.get().pk)
     expect(page.locator("#check-state .notice")).to_have_count(0, timeout=10_000)
     expect(page.locator("#results")).to_contain_text("لا توجد مخالفات مطابقة")
+
+    page.click("nav >> text=الملفات")
+    page.click("text=رفع ملف")
+    changed = FIXTURE.read_text(encoding="utf-8").replace("AMOUNT &gt; 0", "AMOUNT &gt; 100")
+    page.set_input_files(
+        "[name=file]", {"name": "v2.xml", "mimeType": "text/xml", "buffer": changed.encode()}
+    )
+    page.select_option("[name=environment]", "test")
+    page.click("text=رفع وتحليل")
+    expect(page.locator("#status")).to_contain_text("في الانتظار")
+    tasks.process_upload(Upload.objects.first().pk)
+    page.click("nav >> text=المقارنة")
+    page.click("button:has-text('مقارنة')")
+    expect(page.locator("#comparison-state")).to_contain_text("قيد المقارنة")
+    run_comparison(Comparison.objects.get().pk)
+    page.click("#results >> text=m_DIM_CUSTOMER", timeout=10_000)
+    expect(page.locator("mark")).to_have_text(["0", "100"])
+
+    page.click("nav >> text=تقييم الترحيل")
+    expect(page.locator("#results tbody tr")).to_have_count(1)
+    expect(page.locator("#results")).to_contain_text("Lookup يُستدعى من تعبير: 1")
     assert problems == []

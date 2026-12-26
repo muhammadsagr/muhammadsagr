@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}تقييم الترحيل {{ project.name }}{% endblock %}
+{% block content %}
+<h1>تقييم الترحيل</h1>
+{% if filters.selected_upload %}
+{% include "rules/_check_state.html" %}
+<p class="description">تقدير أولي لترتيب العمل، وليس حكماً على قابلية الترحيل. الدرجة مجموع كل عامل مضروباً في وزنه{% if can_edit %}. <a href="{% url 'rules:weights' project.pk %}">تعديل الأوزان</a>{% endif %}</p>
+{% include "rules/_levels.html" with upload=filters.selected_upload %}
+<form method="get" class="filter-bar" role="search" hx-get="{{ request.path }}" hx-target="#results" hx-swap="outerHTML" hx-push-url="true" hx-trigger="input changed delay:300ms from:#id_q, change, submit">
+  {% for field in filters %}
+  <div>{{ field.label_tag }}{{ field }}</div>
+  {% endfor %}
+  <noscript><button>تطبيق</button></noscript>
+</form>
+{% include "rules/_assessment.html" %}
+{% else %}
+<div class="empty">
+  <h2>لا توجد نتائج تحليل</h2>
+  <p>يظهر التقييم بعد اكتمال تحليل أول ملف. <a href="{% url 'uploads:list' project.pk %}">عرض الملفات</a></p>
+</div>
+{% endif %}
+{% endblock %}

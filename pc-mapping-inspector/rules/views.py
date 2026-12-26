@@ -8,15 +8,22 @@ from django.views.generic import FormView, ListView, TemplateView
 from audit.models import Action
 from audit.services import record
 from config.htmx import is_fragment
+from core.complexity import Weights
 from core.rules_engine import RULES
 from inspector.exports import workbook_response
 from inspector.models import Mapping
 from projects.access import Access, ProjectAccessMixin
 
 from . import queries
-from .checks import decide, project_rules, queue_checks
-from .forms import RULE_FORMS, DecisionForm, FindingFilterForm
-from .models import Rule, Severity
+from .checks import decide, project_rules, project_weights, queue_checks
+from .forms import (
+    RULE_FORMS,
+    AssessmentFilterForm,
+    DecisionForm,
+    FindingFilterForm,
+    WeightsForm,
+)
+from .models import ComplexityWeights, Rule, Severity
 
 
 class FindingListView(ProjectAccessMixin, ListView):
@@ -118,7 +125,10 @@ class RuleListView(ProjectAccessMixin, TemplateView):
             }
             for code, config in project_rules(self.project.pk).items()
         ]
-        return super().get_context_data(rows=rows, **kwargs)
+        weights = ComplexityWeights.objects.filter(project=self.project)
+        return super().get_context_data(
+            rows=rows, weights=weights.select_related("updated_by").first(), **kwargs
+        )
 
 
 class RuleUpdateView(ProjectAccessMixin, FormView):
@@ -167,4 +177,73 @@ class RuleUpdateView(ProjectAccessMixin, FormView):
             )
             queue_checks(self.project)
             messages.success(self.request, "حُفظت القاعدة، ويُعاد فحص ملفات المشروع بها.")
+        return redirect("rules:list", self.project.pk)
+
+
+class AssessmentView(ProjectAccessMixin, ListView):
+    """الأعلى تعقيداً أولاً."""
+
+    template_name = "rules/assessment.html"
+    paginate_by = 50
+
+    def get_queryset(self):
+        self.filters = AssessmentFilterForm(self.request.GET, project=self.project)
+        return self.filters.results()
+
+    def get_template_names(self):
+        fragment = is_fragment(self.request)
+        return ["rules/_assessment.html" if fragment else self.template_name]
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(filters=self.filters, **kwargs)
+        if not is_fragment(self.request):
+            upload = self.filters.selected_upload
+            context["levels"] = queries.level_totals(upload)
+            context["pending"] = queries.is_pending(upload)
+        return context
+
+
+class AssessmentExportView(ProjectAccessMixin, View):
+    http_method_names = ["get"]
+
+    def get(self, request, project_id):
+        filters = AssessmentFilterForm(request.GET, project=self.project)
+        record(request, Action.EXPORTED, project=self.project, target="assessment")
+        sheets = [
+            queries.assessment_sheet(filters.results()),
+            queries.weights_sheet(project_weights(self.project.pk)),
+        ]
+        return workbook_response(f"{self.project.name} assessment", sheets)
+
+
+class WeightsUpdateView(ProjectAccessMixin, FormView):
+    required_access = Access.EDIT
+    form_class = WeightsForm
+    template_name = "rules/rule_form.html"
+    extra_context = {"title": "أوزان التعقيد"}
+
+    def get_initial(self):
+        self.weights = project_weights(self.project.pk)
+        return WeightsForm.initial_from(self.weights)
+
+    def form_valid(self, form):
+        data = dict(form.cleaned_data)
+        after = Weights(medium=data.pop("medium"), complex=data.pop("complex"), weights=data)
+        if after == self.weights:
+            messages.info(self.request, "لم يتغير شيء.")
+        else:
+            ComplexityWeights.objects.update_or_create(
+                project=self.project,
+                defaults={**after.as_dict(), "updated_by": self.request.user},
+            )
+            record(
+                self.request,
+                Action.RULE_CHANGED,
+                project=self.project,
+                target="complexity",
+                before=self.weights.as_dict(),
+                after=after.as_dict(),
+            )
+            queue_checks(self.project)
+            messages.success(self.request, "حُفظت الأوزان، ويُعاد تقييم ملفات المشروع بها.")
         return redirect("rules:list", self.project.pk)

@@ -1,0 +1,4 @@
+<section id="comparison-state"{% if comparison.status == "queued" %} hx-get="{% url 'comparisons:state' project.pk comparison.pk %}" hx-trigger="every 3s" hx-swap="outerHTML"{% elif polled %} data-reload{% endif %} aria-live="polite">
+{% if comparison.status == "queued" %}<p>{% include "comparisons/_badge.html" %} تعمل المقارنة في الخلفية. يمكنك مغادرة الصفحة.</p>
+{% elif comparison.status == "failed" %}<p class="notice error">{{ comparison.error }}</p>{% endif %}
+</section>

@@ -1,10 +1,10 @@
 from django.db.models import Count, Q
 
+from core.complexity import FACTORS
 from core.export import Sheet
-from core.rules_engine import signature
 
-from .checks import is_current, project_rules
-from .models import Decision, DecisionStatus, Finding, Severity
+from .checks import is_current, project_signature
+from .models import ComplexityScore, Decision, DecisionStatus, Finding, Level, Severity
 
 _CHUNK = 500
 
@@ -18,11 +18,17 @@ def severity_totals(upload) -> list[tuple[Severity, int]]:
     return [(s, found[f"s{s.value}"]) for s in Severity]
 
 
+def level_totals(upload) -> list[tuple[Level, int]]:
+    if upload is None:
+        return [(level, 0) for level in Level]
+    rows = ComplexityScore.objects.filter(upload=upload).values_list("level")
+    counts = dict(rows.annotate(n=Count("pk")).order_by())
+    return [(level, counts.get(level.value, 0)) for level in Level]
+
+
 def is_pending(upload) -> bool:
-    """هل ينتظر الملف فحصاً بالقواعد الحالية؟"""
-    return upload is not None and not is_current(
-        upload, signature(project_rules(upload.project_id))
-    )
+    """هل ينتظر الملف فحصاً بالقواعد والأوزان الحالية؟"""
+    return upload is not None and not is_current(upload, project_signature(upload.project_id))
 
 
 def attach_decisions(project, findings: list[Finding]) -> list[Finding]:
@@ -80,3 +86,33 @@ def _rows(project, findings):
                 who.display_name if who else "",
                 f"{decision.decided_at:%Y-%m-%d %H:%M} UTC" if decision else "",
             )
+
+
+def assessment_sheet(scores) -> Sheet:
+    def rows():
+        for item in scores.iterator(chunk_size=_CHUNK):
+            counts = {code: n for code, n, _ in item.reasons}
+            yield (
+                item.mapping.folder.name,
+                item.mapping.name,
+                item.points,
+                item.get_level_display(),
+                "\n".join(f"{label}: {n} ({points:g})" for label, n, points in item.reason_rows),
+                *(counts.get(code, 0) for code in FACTORS),
+            )
+
+    columns = [
+        ("المجلد", 24, True),
+        ("الـ Mapping", 40, True),
+        ("الدرجة", 10, False),
+        ("المستوى", 12, False),
+        ("الأسباب: العدد (النقاط)", 50, False),
+    ]
+    return Sheet("تقييم الترحيل", [*columns, *((n, 14, False) for n in FACTORS.values())], rows())
+
+
+def weights_sheet(weights) -> Sheet:
+    rows = [(label, weights.weights[code]) for code, label in FACTORS.items()]
+    rows += [("بداية المتوسط", weights.medium), ("بداية المعقد", weights.complex)]
+    rows.append(("تنبيه", "تقدير أولي، وليس حكماً على قابلية الترحيل"))
+    return Sheet("الأوزان المستخدمة", [("العامل", 44, False), ("الوزن", 44, False)], rows)

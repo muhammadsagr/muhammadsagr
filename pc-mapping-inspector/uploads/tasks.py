@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from audit.models import Action
 from audit.services import record
+from comparisons.tasks import fail_stalled
 from core.parser import PowerCenterParseError, parse_file
 from inspector.importer import delete_results, import_parsed
 from projects.models import Project
@@ -130,6 +131,7 @@ def maintenance() -> None:
         delete_upload(upload_id)
 
     queue_outdated()
+    fail_stalled(stalled)
 
     orphans = storage.names_older_than(24 * 3600)
     for name in orphans - set(Upload.objects.values_list("stored_name", flat=True)):

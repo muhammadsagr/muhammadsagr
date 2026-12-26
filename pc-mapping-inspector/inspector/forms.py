@@ -21,7 +21,7 @@ class UploadChoiceForm(forms.Form):
         data["upload"] = self.selected_upload.pk if self.selected_upload else ""
         super().__init__(data)
         self.fields["upload"].queryset = self.uploads
-        self.fields["upload"].label_from_instance = _upload_label
+        self.fields["upload"].label_from_instance = upload_label
 
 
 class MappingFilterForm(UploadChoiceForm):
@@ -113,6 +113,6 @@ class ImpactForm(UploadChoiceForm):
         self.fields["column"].choices = [("", "كل الحقول"), *((c, c) for c in columns)]
 
 
-def _upload_label(upload) -> str:
+def upload_label(upload) -> str:
     version = f" · {upload.version}" if upload.version else ""
     return f"{upload.original_name} · {upload.environment.upper()}{version}"

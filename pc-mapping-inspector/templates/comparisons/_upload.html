@@ -1,0 +1,1 @@
+<a class="tech" href="{% url 'uploads:detail' project.pk upload.pk %}">{{ upload.original_name }}</a><br><span class="muted">{{ upload.get_environment_display }}{% if upload.version %}، <bdi>{{ upload.version }}</bdi>{% endif %}</span>

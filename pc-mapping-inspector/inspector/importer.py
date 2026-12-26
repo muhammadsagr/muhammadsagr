@@ -10,7 +10,7 @@ from core.model import Folder as CoreFolder
 from core.model import Mapping as CoreMapping
 from core.model import Transformation as CoreTransformation
 from core.redact import redact, redact_named
-from rules.models import Check, Finding
+from rules.models import Check, ComplexityScore, Finding
 
 from .copy import CopyWriter
 from .models import (
@@ -45,7 +45,7 @@ _REFERENCED = {Folder, Mapping, Transformation, LineageNode}  # يلزم معر�
 def delete_results(upload_ids: list[int]) -> None:
     """حذف مباشر؛ حذف Django يحمّل ملايين الصفوف في الذاكرة ليتتبع علاقاتها."""
     with connection.cursor() as cursor:
-        for model in (Finding, Check, *_DELETE_ORDER):
+        for model in (Finding, ComplexityScore, Check, *_DELETE_ORDER):
             table = connection.ops.quote_name(model._meta.db_table)
             cursor.execute(f"DELETE FROM {table} WHERE upload_id = ANY(%s)", [upload_ids])  # noqa: S608
 

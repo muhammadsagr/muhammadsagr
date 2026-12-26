@@ -1,0 +1,25 @@
+<div id="results">
+{% if object_list %}
+<div class="page-head">
+  <p class="muted">{{ paginator.count }} عنصر</p>
+  <a class="button" href="{% url 'comparisons:export' project.pk comparison.pk %}{% querystring page=None %}">تصدير Excel</a>
+</div>
+<div class="table-wrap"><table>
+  <thead><tr><th>الفرق</th><th>النوع</th><th>الاسم</th><th>المجلد</th><th>عدد الفروق</th></tr></thead>
+  <tbody>
+  {% for item in object_list %}
+    <tr>
+      <td><span class="badge {{ item.action }}">{{ item.get_action_display }}</span></td>
+      <td>{{ item.get_kind_display }}</td>
+      <td><a class="tech" href="{% url 'comparisons:item' project.pk comparison.pk item.pk %}">{{ item.name|default:"(بلا اسم)" }}</a></td>
+      <td><span class="tech">{{ item.folder }}</span></td>
+      <td>{{ item.change_count|default:"—" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="empty"><h2>لا توجد فروق</h2><p>لا فرق في محتوى الملفين ضمن ما تختاره التصفية.</p></div>
+{% endif %}
+</div>

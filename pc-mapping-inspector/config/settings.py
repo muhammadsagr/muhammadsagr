@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "uploads",
     "inspector",
     "rules",
+    "comparisons",
     "audit",
 ]
 

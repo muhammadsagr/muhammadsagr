@@ -4,9 +4,13 @@
 <h1>لوحة المشروع</h1>
 {% if project.description %}<p class="description"><bdi>{{ project.description|linebreaksbr }}</bdi></p>{% endif %}
 {% if latest %}
-<h2>المخالفات المفتوحة في آخر ملف محلل</h2>
-<p class="muted"><a class="tech" href="{% url 'uploads:detail' project.pk latest.pk %}">{{ latest.original_name }}</a>، {{ latest.get_environment_display }}{% if pending %}. ينتظر الفحص بالقواعد الحالية{% endif %}</p>
+<h2>آخر ملف محلل</h2>
+<p class="muted"><a class="tech" href="{% url 'uploads:detail' project.pk latest.pk %}">{{ latest.original_name }}</a>، {{ latest.get_environment_display }}{% if pending %}. ينتظر الفحص بالقواعد والأوزان الحالية{% endif %}</p>
+<dl class="summary"><div><dt><a href="{% url 'inspector:list' project.pk %}?upload={{ latest.pk }}">Mappings</a></dt><dd>{{ latest.element_counts.MAPPING|default:0 }}</dd></div></dl>
+<h3>المخالفات المفتوحة</h3>
 {% include "rules/_totals.html" with upload=latest %}
+<h3>تعقيد الترحيل، تقدير أولي</h3>
+{% include "rules/_levels.html" with upload=latest %}
 {% endif %}
 {% if uploads %}
 <h2>آخر الملفات</h2>

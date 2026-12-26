@@ -1,0 +1,5 @@
+<dl class="summary">
+  {% for level, total in levels %}
+  <div><dt><a href="{% url 'rules:assessment' project.pk %}?upload={{ upload.pk }}&amp;level={{ level.value }}">{{ level.label }}</a></dt><dd>{{ total }}</dd></div>
+  {% endfor %}
+</dl>

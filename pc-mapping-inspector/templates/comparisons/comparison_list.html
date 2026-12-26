@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}المقارنة {{ project.name }}{% endblock %}
+{% block content %}
+<h1>المقارنة</h1>
+{% if can_edit and form.fields.left.queryset.exists %}
+<form method="post" class="filter-bar">
+  {% csrf_token %}
+  {% for field in form %}<div>{{ field.label_tag }}{{ field }}</div>{% endfor %}
+  <div class="actions"><button class="primary">مقارنة</button></div>
+</form>
+{% endif %}
+{% if object_list %}
+<div class="table-wrap"><table>
+  <thead><tr><th>قبل</th><th>بعد</th><th>طلبها</th><th>الحالة</th><th></th></tr></thead>
+  <tbody>
+  {% for item in object_list %}
+    <tr>
+      <td>{% include "comparisons/_upload.html" with upload=item.left %}</td>
+      <td>{% include "comparisons/_upload.html" with upload=item.right %}</td>
+      <td><bdi>{{ item.requested_by.display_name|default:"—" }}</bdi></td>
+      <td>{% include "comparisons/_badge.html" with comparison=item %}</td>
+      <td><a href="{% url 'comparisons:detail' project.pk item.pk %}">عرض الفروق</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="empty">
+  <h2>لا توجد مقارنات بعد</h2>
+  <p>{% if can_edit %}{% if form.fields.left.queryset.exists %}اختر ملفين ثم اضغط «مقارنة».{% else %}ارفع ملفين أولاً. <a href="{% url 'uploads:list' project.pk %}">عرض الملفات</a>{% endif %}{% else %}لم يقارن أعضاء المشروع أي ملفين بعد.{% endif %}</p>
+</div>
+{% endif %}
+{% endblock %}

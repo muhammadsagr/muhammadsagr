@@ -15,8 +15,12 @@
     <a href="{{ impact_url }}"{% if request.path == impact_url %} aria-current="page"{% endif %}>تحليل الأثر</a>
     {% url 'rules:findings' project.pk as findings_url %}
     <a href="{{ findings_url }}"{% if request.path == findings_url %} aria-current="page"{% endif %}>المخالفات</a>
+    {% url 'comparisons:list' project.pk as comparisons_url %}
+    <a href="{{ comparisons_url }}"{% if comparisons_url in request.path %} aria-current="page"{% endif %}>المقارنة</a>
+    {% url 'rules:assessment' project.pk as assessment_url %}
+    <a href="{{ assessment_url }}"{% if request.path == assessment_url %} aria-current="page"{% endif %}>تقييم الترحيل</a>
     {% url 'rules:list' project.pk as rules_url %}
-    <a href="{{ rules_url }}"{% if rules_url in request.path %} aria-current="page"{% endif %}>القواعد</a>
+    <a href="{{ rules_url }}"{% if rules_url in request.path or "/assessment/weights/" in request.path %} aria-current="page"{% endif %}>القواعد</a>
     {% if is_admin %}
     <a href="{{ members_url }}"{% if request.path == members_url %} aria-current="page"{% endif %}>الأعضاء</a>
     <a href="{{ update_url }}"{% if request.path == update_url %} aria-current="page"{% endif %}>الإعدادات</a>

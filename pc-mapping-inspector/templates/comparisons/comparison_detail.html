@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}مقارنة {{ comparison.left }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{% url 'comparisons:list' project.pk %}">المقارنة</a></p>
+<div class="page-head">
+  <h1>الفروق بين ملفين</h1>
+  {% if can_edit and comparison.is_stale or can_edit and comparison.status == "failed" %}
+  <form method="post" action="{% url 'comparisons:list' project.pk %}">{% csrf_token %}<input type="hidden" name="left" value="{{ comparison.left_id }}"><input type="hidden" name="right" value="{{ comparison.right_id }}"><button>إعادة المقارنة</button></form>
+  {% endif %}
+</div>
+{% include "comparisons/_state.html" %}
+<dl class="facts">
+  <div><dt>قبل</dt><dd>{% include "comparisons/_upload.html" with upload=comparison.left %}</dd></div>
+  <div><dt>بعد</dt><dd>{% include "comparisons/_upload.html" with upload=comparison.right %}</dd></div>
+</dl>
+{% if comparison.finished_at %}
+{% if comparison.is_stale %}<p class="notice warning">أُعيد تحليل أحد الملفين بعد هذه المقارنة، فقد لا تطابق نتائجه الحالية.</p>{% endif %}
+<div class="table-wrap section-end"><table>
+  <thead><tr><th>النوع</th><th>مضاف</th><th>محذوف</th><th>معدّل</th><th>دون تغيير</th></tr></thead>
+  <tbody>{% for label, numbers in comparison.summary_rows %}<tr><td>{{ label }}</td>{% for number in numbers %}<td{% if not number %} class="muted"{% endif %}>{{ number }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div>
+<form method="get" class="filter-bar" role="search" hx-get="{{ request.path }}" hx-target="#results" hx-swap="outerHTML" hx-push-url="true" hx-trigger="input changed delay:300ms from:#id_q, change, submit">
+  {% for field in filters %}<div>{{ field.label_tag }}{{ field }}</div>{% endfor %}
+  <noscript><button>تطبيق</button></noscript>
+</form>
+{% include "comparisons/_items.html" %}
+{% endif %}
+{% endblock %}

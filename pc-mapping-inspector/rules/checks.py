@@ -1,20 +1,31 @@
-"""تشغيل القواعد على ملف محلل، وحفظ المخالفات، وتطبيق القرارات عليها."""
+"""فحص ملف محلل: المخالفات وتطبيق القرارات عليها، وتقدير تعقيد كل Mapping."""
 
+import hashlib
+import json
 import logging
+from collections import Counter
 
 from django.db import connection, transaction
 from django.db.models import Q
 from django.utils import timezone
 from django_q.tasks import async_task
 
-from core import rules_engine
+from core import complexity, rules_engine
 from core.rules_engine import Checker, RuleConfig
 from inspector.copy import CopyWriter
+from inspector.source import Results
 from projects.models import Project
 from uploads.models import Upload
 
-from .models import Check, Decision, DecisionStatus, Finding, Rule
-from .source import Results
+from .models import (
+    Check,
+    ComplexityScore,
+    ComplexityWeights,
+    Decision,
+    DecisionStatus,
+    Finding,
+    Rule,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +40,25 @@ def project_rules(project_id: int) -> dict[str, RuleConfig]:
         severity = rules_engine.Severity(row.severity)
         rules[row.code] = RuleConfig(severity, row.enabled, row.params)
     return rules
+
+
+def project_weights(project_id: int) -> complexity.Weights:
+    defaults = complexity.default_weights()
+    row = ComplexityWeights.objects.filter(project_id=project_id).first()
+    if row is None:
+        return defaults
+    # عامل أُضيف بعد آخر تعديل يأخذ وزنه الافتراضي
+    weights = {code: row.weights.get(code, value) for code, value in defaults.weights.items()}
+    return complexity.Weights(weights, row.medium, row.complex)
+
+
+def signature_of(rules: dict[str, RuleConfig], weights: complexity.Weights) -> str:
+    parts = rules_engine.signature(rules) + complexity.signature(weights)
+    return hashlib.sha256(parts.encode()).hexdigest()
+
+
+def project_signature(project_id: int) -> str:
+    return signature_of(project_rules(project_id), project_weights(project_id))
 
 
 def is_current(upload: Upload, signature: str) -> bool:
@@ -46,7 +76,7 @@ def _lock(kind: int, key: int) -> None:
 
 
 def check_upload(upload_id: int) -> None:
-    """يفحص الملف إن تغيرت القواعد بعد آخر فحص له. آمن عند التكرار."""
+    """يفحص الملف إن تغيرت القواعد أو الأوزان بعد آخر فحص له. آمن عند التكرار."""
     try:
         with transaction.atomic():
             lock_results(upload_id)
@@ -54,9 +84,10 @@ def check_upload(upload_id: int) -> None:
             if upload is None:
                 return
             rules = project_rules(upload.project_id)
-            signature = rules_engine.signature(rules)
+            weights = project_weights(upload.project_id)
+            signature = signature_of(rules, weights)
             if not is_current(upload, signature):
-                _check(upload, rules)
+                _check(upload, rules, weights)
                 values = {"signature": signature, "checked_at": timezone.now()}
                 Check.objects.update_or_create(upload=upload, defaults=values)
     except Exception as exc:
@@ -64,9 +95,11 @@ def check_upload(upload_id: int) -> None:
         logger.error("rules check of upload %s failed: %s", upload_id, type(exc).__name__)
 
 
-def _check(upload: Upload, rules: dict[str, RuleConfig]) -> None:
+def _check(upload: Upload, rules: dict[str, RuleConfig], weights: complexity.Weights) -> None:
+    ComplexityScore.objects.filter(upload=upload).delete()
     Finding.objects.filter(upload=upload).delete()
     writer, seen = CopyWriter(Finding, upload.pk), set()
+    scores = CopyWriter(ComplexityScore, upload.pk)
 
     def save(found, mapping_id=None, instance_ids=()):
         for item in found:
@@ -92,13 +125,33 @@ def _check(upload: Upload, rules: dict[str, RuleConfig]) -> None:
                 returned=False,
             )
 
-    checker, results = Checker(rules), Results(upload.pk)
+    def rate(loaded):
+        factors = counter.count(loaded.mapping, loaded.definitions)
+        factors["session_sql"] = session_sql[loaded.folder, loaded.mapping.name]
+        score = complexity.score(factors, weights)
+        scores.add(
+            mapping_id=loaded.pk,
+            points=score.points,
+            level=int(score.level),
+            reasons=json.dumps(score.reasons),
+        )
+
+    checker, counter, results = Checker(rules), complexity.FactorCounter(), Results(upload.pk)
+    session_sql = Counter()
     for folder in results.folders.values():
         save(checker.check_folder(folder))
+        for session in folder.sessions:
+            session_sql[folder.name, session.mapping_name] += len(session.sql_overrides)
     for loaded in results.mappings():
         found = checker.check_mapping(loaded.folder, loaded.mapping, loaded.definitions)
         save(found, loaded.pk, loaded.instance_ids)
+        if loaded.mapping.is_mapplet:
+            key = id(results.mapplets[loaded.pk])
+            counter.add_mapplet(key, loaded.mapping, loaded.definitions)
+        else:
+            rate(loaded)
     writer.flush()
+    scores.flush()
     _apply_decisions(upload)
 
 
@@ -149,7 +202,7 @@ def decide(project: Project, user, findings, status: str, reason: str) -> int:
 
 
 def queue_checks(project: Project) -> None:
-    """بعد تعديل قاعدة. الأحدث أولاً لأنه المعروض عادةً."""
+    """بعد تعديل القواعد أو الأوزان. الأحدث أولاً لأنه المعروض عادةً."""
     for pk in project.uploads.analyzed().values_list("pk", flat=True):
         async_task("rules.checks.check_upload", pk)
 
@@ -162,6 +215,6 @@ def queue_outdated() -> None:
         "pk", "project_id", "check_result__signature"
     ):
         if project_id not in signatures:
-            signatures[project_id] = rules_engine.signature(project_rules(project_id))
+            signatures[project_id] = project_signature(project_id)
         if checked != signatures[project_id]:
             async_task("rules.checks.check_upload", pk)

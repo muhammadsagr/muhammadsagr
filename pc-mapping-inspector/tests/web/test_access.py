@@ -7,6 +7,7 @@ from django.urls import URLPattern, get_resolver, reverse
 from django.utils import timezone
 from django.views.generic import TemplateView
 
+from comparisons.models import Comparison, ComparisonItem
 from inspector.models import FieldLineage, Folder, Instance, LineageNode, Mapping
 from projects.access import Access, ProjectAccessMixin, access_level
 from projects.models import Membership, Project
@@ -51,6 +52,17 @@ def results(world):
         **owned, node=node, status="unconnected", origins=[], controls=[], reasons=[]
     )
 
+    world.comparison = Comparison.objects.create(
+        project=world.one,
+        left=world.upload,
+        right=world.upload,
+        status="done",
+        finished_at=timezone.now(),
+    )
+    world.item = ComparisonItem.objects.create(
+        comparison=world.comparison, kind="mapping", name="m", action="added", change_count=0
+    )
+
 
 def url(route, world):
     name, parameters = route
@@ -63,6 +75,8 @@ def url(route, world):
         "instance_id": world.instance.pk,
         "field_id": world.field.pk,
         "code": "naming",
+        "comparison_id": world.comparison.pk,
+        "item_id": world.item.pk,
     }
     return reverse(name, kwargs={p: values[p] for p in parameters})
 
@@ -95,11 +109,11 @@ def test_member_of_another_project_gets_404(login, world, route, method):
     assert getattr(login("outsider"), method)(url(route, world)).status_code == 404
 
 
-EDITOR_ROUTES = {"rules:decide", "rules:update"}
+EDITOR_ROUTES = {"rules:decide", "rules:update", "rules:weights"}
 READ_ROUTES = [
     r
     for r in PROJECT_ROUTES
-    if r[0].startswith(("inspector:", "rules:")) and r[0] not in EDITOR_ROUTES
+    if r[0].startswith(("inspector:", "rules:", "comparisons:")) and r[0] not in EDITOR_ROUTES
 ]
 
 

@@ -1,0 +1,25 @@
+# أوزان التعقيد الافتراضية: نقاط لكل وحدة. تقدير أولي، وليست معياراً رسمياً.
+# تعديل المشروع من الواجهة يتقدم عليها.
+
+medium: 15    # من هذه الدرجة فأعلى: متوسط
+complex: 40   # من هذه الدرجة فأعلى: معقد
+
+weights:
+  transformations: 1
+  expressions: 0.5
+  extra_sources: 2
+  extra_targets: 2
+  joins: 2
+  lookups: 2
+  called_lookups: 2
+  grouping: 2
+  routing: 2
+  mapplets: 2
+  variables: 3
+  normalizers: 5
+  sql: 5
+  session_sql: 5
+  procedures: 8
+  custom: 10
+  unknown: 5
+  missing: 5
