@@ -1,0 +1,5 @@
+<dl class="summary">
+  {% for severity, total in totals %}
+  <div><dt><a href="{% url 'rules:findings' project.pk %}?upload={{ upload.pk }}&amp;severity={{ severity.value }}">{{ severity.label }}</a></dt><dd>{{ total }}</dd></div>
+  {% endfor %}
+</dl>

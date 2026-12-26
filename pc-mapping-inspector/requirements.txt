@@ -3,4 +3,5 @@ django-q2==1.11.1
 lxml==6.2.1
 networkx==3.7
 openpyxl==3.1.5
+PyYAML==6.0.5
 psycopg[binary]==3.3.11

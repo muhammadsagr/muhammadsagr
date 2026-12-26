@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}المخالفات {{ project.name }}{% endblock %}
+{% block scripts %}<script src="{% static 'js/findings.js' %}" defer></script>{% endblock %}
+{% block content %}
+<h1>المخالفات</h1>
+{% if filters.selected_upload %}
+{% include "rules/_check_state.html" %}
+{% include "rules/_totals.html" with upload=filters.selected_upload %}
+<form method="get" class="filter-bar" role="search" hx-get="{{ request.path }}" hx-target="#results" hx-swap="outerHTML" hx-push-url="true" hx-trigger="input changed delay:300ms from:#id_q, change, submit">
+  {% for field in filters.visible_fields %}
+  <div>{{ field.label_tag }}{{ field }}</div>
+  {% endfor %}
+  {% if mapping %}{{ filters.mapping }}{% endif %}
+  <noscript><button>تطبيق</button></noscript>
+</form>
+{% if mapping %}<p>في <a class="tech" href="{% url 'inspector:lineage' project.pk mapping.pk %}">{{ mapping.name }}</a> فقط. <a href="{% querystring mapping=None page=None %}">عرض كل الملف</a></p>{% endif %}
+{% include "rules/_findings.html" %}
+{% else %}
+<div class="empty">
+  <h2>لا توجد نتائج تحليل</h2>
+  <p>تظهر المخالفات بعد اكتمال تحليل أول ملف. <a href="{% url 'uploads:list' project.pk %}">عرض الملفات</a></p>
+</div>
+{% endif %}
+{% endblock %}

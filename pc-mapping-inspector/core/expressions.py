@@ -50,6 +50,11 @@ class References:
     malformed: bool = False
 
 
+def string_literals(text: str) -> list[str]:
+    """القيم المكتوبة بين علامتي اقتباس مفردتين، دون ما داخل التعليقات."""
+    return [m.group()[1:-1] for m in _TOKEN.finditer(text) if m.lastgroup == "string"]
+
+
 def extract_references(expression: str) -> References:
     """المراجع في التعبير، مع فصل وسائط الاستدعاءات مثل ``:LKP.x(a, b)``."""
     tokens = [m for m in _TOKEN.finditer(expression) if m.lastgroup not in ("string", "comment")]

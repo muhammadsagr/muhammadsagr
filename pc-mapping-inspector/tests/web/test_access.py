@@ -62,6 +62,7 @@ def url(route, world):
         "mapping_id": world.mapping.pk,
         "instance_id": world.instance.pk,
         "field_id": world.field.pk,
+        "code": "naming",
     }
     return reverse(name, kwargs={p: values[p] for p in parameters})
 
@@ -94,10 +95,15 @@ def test_member_of_another_project_gets_404(login, world, route, method):
     assert getattr(login("outsider"), method)(url(route, world)).status_code == 404
 
 
-INSPECTOR_ROUTES = [r for r in PROJECT_ROUTES if r[0].startswith("inspector:")]
+EDITOR_ROUTES = {"rules:decide", "rules:update"}
+READ_ROUTES = [
+    r
+    for r in PROJECT_ROUTES
+    if r[0].startswith(("inspector:", "rules:")) and r[0] not in EDITOR_ROUTES
+]
 
 
-@pytest.mark.parametrize("route", INSPECTOR_ROUTES, ids=ids(INSPECTOR_ROUTES))
+@pytest.mark.parametrize("route", READ_ROUTES, ids=ids(READ_ROUTES))
 def test_viewer_reads_and_exports_but_never_posts(login, world, route):
     client = login("viewer")
     response = client.get(url(route, world))

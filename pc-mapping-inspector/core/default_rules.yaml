@@ -1,0 +1,57 @@
+# القواعد الافتراضية لكل مشروع جديد. تعديل المشروع من الواجهة يتقدم عليها.
+# الشدة: high أو medium أو low.
+
+credentials:
+  severity: high
+
+literals:
+  severity: medium
+  params:
+    categories: [path, url, ip, email, date]
+    words: []       # نصوص تُعد مشبوهة أينما ظهرت داخل قيمة ثابتة، مثل اسم خادم
+    allowed:        # قيم مقبولة كما هي، وأغلبها تواريخ تعني «بلا نهاية»
+      - "9999-12-31"
+      - "31/12/9999"
+      - "12/31/9999"
+      - "1900-01-01"
+      - "01/01/1900"
+
+sql_override:
+  severity: medium
+  params:
+    fragments: false  # يشمل Source Filter وUser Defined Join أيضاً
+
+unconnected:
+  severity: low
+  params:
+    kinds: [targets, inputs, isolated]
+
+naming:
+  severity: low
+  params:
+    case_sensitive: false
+    # بادئات شائعة، وليست معياراً رسمياً. عدّلها حسب معيار مؤسستك.
+    prefixes:
+      Mapping: [m_]
+      Mapplet: [mplt_]
+      Workflow: [wf_]
+      Session: [s_]
+      Source Qualifier: [SQ_]
+      Expression: [EXP_]
+      Filter: [FIL_]
+      Joiner: [JNR_]
+      Lookup Procedure: [LKP_]
+      Aggregator: [AGG_]
+      Router: [RTR_]
+      Sorter: [SRT_]
+      Rank: [RNK_]
+      Sequence: [SEQ_]
+      Update Strategy: [UPD_]
+      Normalizer: [NRM_]
+      Stored Procedure: [SP_]
+      Transaction Control: [TC_]
+
+description:
+  severity: low
+  params:
+    kinds: [mapping, mapplet, workflow]

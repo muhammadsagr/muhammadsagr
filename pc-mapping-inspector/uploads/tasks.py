@@ -12,6 +12,7 @@ from audit.services import record
 from core.parser import PowerCenterParseError, parse_file
 from inspector.importer import delete_results, import_parsed
 from projects.models import Project
+from rules.checks import check_upload, lock_results, queue_outdated
 
 from . import storage
 from .models import Status, Upload
@@ -41,6 +42,7 @@ def process_upload(upload_id: int) -> None:
     try:
         parsed = parse_file(storage.path(upload.stored_name))
         _store(upload, parsed)
+        del parsed
     except _Superseded:
         logger.warning("upload %s: attempt %s superseded", upload_id, upload.attempts)
     except PowerCenterParseError as exc:
@@ -51,6 +53,9 @@ def process_upload(upload_id: int) -> None:
         # نوع الخطأ فقط: رسائل قاعدة البيانات قد تحوي محتوى الملف.
         logger.error("upload %s failed: %s", upload_id, type(exc).__name__)
         _fail(upload, UNEXPECTED)
+    else:
+        # منفصل عن الحفظ: عطل في القواعد لا يُضيع التحليل، والصيانة تعيد الفحص.
+        check_upload(upload_id)
 
 
 def _current(upload: Upload):
@@ -60,6 +65,7 @@ def _current(upload: Upload):
 def _store(upload: Upload, parsed) -> None:
     """النتائج القديمة والجديدة وحالة الملف تتغير في معاملة واحدة."""
     with transaction.atomic():
+        lock_results(upload.pk)
         delete_results([upload.pk])
         import_parsed(upload.pk, parsed)
         now = timezone.now()
@@ -83,6 +89,7 @@ def delete_upload(upload_id: int) -> None:
     if upload is None:
         return
     with transaction.atomic():
+        lock_results(upload.pk)
         delete_results([upload.pk])
         upload.delete()
     storage.delete(upload.stored_name)
@@ -121,6 +128,8 @@ def maintenance() -> None:
         delete_project(project_id)
     for upload_id in Upload.objects.filter(status=Status.DELETING).values_list("pk", flat=True):
         delete_upload(upload_id)
+
+    queue_outdated()
 
     orphans = storage.names_older_than(24 * 3600)
     for name in orphans - set(Upload.objects.values_list("stored_name", flat=True)):

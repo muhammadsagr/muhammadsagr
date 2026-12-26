@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}القواعد {{ project.name }}{% endblock %}
+{% block content %}
+<h1>القواعد</h1>
+<p class="description">تعديل أي قاعدة يعيد فحص كل ملفات المشروع في الخلفية، دون إعادة تحليلها.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>القاعدة</th><th>التفعيل</th><th>الشدة</th><th>آخر تعديل</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <td>{% if can_edit %}<a href="{% url 'rules:update' project.pk row.code %}">{{ row.name }}</a>{% else %}{{ row.name }}{% endif %}</td>
+      <td>{% if row.enabled %}مفعّلة{% else %}<span class="muted">موقفة</span>{% endif %}</td>
+      <td><span class="badge severity-{{ row.severity.value }}">{{ row.severity.label }}</span></td>
+      <td>{% if row.changed %}<bdi>{{ row.changed.updated_at|date:"Y-m-d H:i" }}</bdi>{% if row.changed.updated_by %}، <bdi>{{ row.changed.updated_by.display_name }}</bdi>{% endif %}{% else %}<span class="muted">القيم الافتراضية</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

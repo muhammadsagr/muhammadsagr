@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "projects",
     "uploads",
     "inspector",
+    "rules",
     "audit",
 ]
 

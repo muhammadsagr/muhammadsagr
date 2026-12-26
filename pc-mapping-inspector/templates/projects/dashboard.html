@@ -3,6 +3,11 @@
 {% block content %}
 <h1>لوحة المشروع</h1>
 {% if project.description %}<p class="description"><bdi>{{ project.description|linebreaksbr }}</bdi></p>{% endif %}
+{% if latest %}
+<h2>المخالفات المفتوحة في آخر ملف محلل</h2>
+<p class="muted"><a class="tech" href="{% url 'uploads:detail' project.pk latest.pk %}">{{ latest.original_name }}</a>، {{ latest.get_environment_display }}{% if pending %}. ينتظر الفحص بالقواعد الحالية{% endif %}</p>
+{% include "rules/_totals.html" with upload=latest %}
+{% endif %}
 {% if uploads %}
 <h2>آخر الملفات</h2>
 <div class="table-wrap"><table>

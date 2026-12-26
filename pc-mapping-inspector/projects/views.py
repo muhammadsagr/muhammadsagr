@@ -9,6 +9,7 @@ from django_q.tasks import async_task
 from accounts.permissions import AdminRequiredMixin
 from audit.models import Action
 from audit.services import record
+from rules.queries import is_pending, severity_totals
 
 from .access import Access, ProjectAccessMixin, visible_projects
 from .forms import MemberAddForm, MemberRoleForm, ProjectDeleteForm, ProjectForm
@@ -33,7 +34,14 @@ class ProjectDashboardView(ProjectAccessMixin, TemplateView):
     template_name = "projects/dashboard.html"
 
     def get_context_data(self, **kwargs):
-        return super().get_context_data(uploads=self.project.uploads.visible()[:5], **kwargs)
+        latest = self.project.uploads.analyzed().first()
+        return super().get_context_data(
+            uploads=self.project.uploads.visible()[:5],
+            latest=latest,
+            totals=severity_totals(latest),
+            pending=is_pending(latest),
+            **kwargs,
+        )
 
 
 class ProjectCreateView(AdminRequiredMixin, CreateView):

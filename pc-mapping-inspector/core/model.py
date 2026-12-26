@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 
@@ -42,6 +43,27 @@ def find_attribute(attributes: Attributes, name: str) -> str:
     """قيمة TABLEATTRIBUTE دون حساسية لحالة الأحرف، أو نص فارغ."""
     wanted = name.casefold()
     return next((value for key, value in attributes if key.casefold() == wanted), "")
+
+
+_SQL_ATTRIBUTE = re.compile(
+    r"\bsql\b|user defined join|source filter|update override", re.IGNORECASE
+)
+_NOT_SQL = re.compile(r"sql type|sql mode|is .* sql", re.IGNORECASE)
+_SQL_QUERY = frozenset({"sql query", "lookup sql override", "update override"})
+
+
+def is_sql(name: str) -> bool:
+    """هل قيمة الخاصية نص SQL يكتبه المطور؟"""
+    return bool(_SQL_ATTRIBUTE.search(name)) and not _NOT_SQL.search(name)
+
+
+def sql_kind(name: str) -> str:
+    """``query`` يحل محل المولّد، و``fragment`` شرط يُضاف إليه، و``command`` غيرهما، أو فارغ."""
+    if not is_sql(name):
+        return ""
+    if name.casefold() in _SQL_QUERY:
+        return "query"
+    return "command" if "sql" in name.casefold() else "fragment"
 
 
 @dataclass(slots=True)

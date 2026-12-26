@@ -5,4 +5,5 @@ urlpatterns = [
     path("", include("projects.urls")),
     path("projects/<int:project_id>/uploads/", include("uploads.urls")),
     path("projects/<int:project_id>/", include("inspector.urls")),
+    path("projects/<int:project_id>/", include("rules.urls")),
 ]

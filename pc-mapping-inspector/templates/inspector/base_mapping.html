@@ -14,6 +14,7 @@
   <a href="{% url 'inspector:instances' project.pk mapping.pk %}"{% if tab == "instances" %} aria-current="page"{% endif %}>التحويلات والتعبيرات</a>
   <a href="{% url 'inspector:sql' project.pk mapping.pk %}"{% if tab == "sql" %} aria-current="page"{% endif %}>SQL</a>
   <a href="{% url 'inspector:diagnostics' project.pk mapping.pk %}"{% if tab == "diagnostics" %} aria-current="page"{% endif %}>التحذيرات</a>
+  <a href="{% url 'rules:findings' project.pk %}?upload={{ mapping.upload_id }}&amp;mapping={{ mapping.pk }}">المخالفات</a>
 </nav>
 <div class="tab-body">{% block tab %}{% endblock %}</div>
 {% endblock %}

@@ -1,7 +1,6 @@
 """حفظ نتيجة التحليل بأمر COPY. يعمل داخل معاملة يفتحها المستدعي."""
 
 import json
-from collections.abc import Iterator
 
 from django.db import connection
 
@@ -11,7 +10,9 @@ from core.model import Folder as CoreFolder
 from core.model import Mapping as CoreMapping
 from core.model import Transformation as CoreTransformation
 from core.redact import redact, redact_named
+from rules.models import Check, Finding
 
+from .copy import CopyWriter
 from .models import (
     Connector,
     Diagnostic,
@@ -38,14 +39,13 @@ _DELETE_ORDER = (
     Mapping,
     Folder,
 )
-_BATCH = 20_000
 _REFERENCED = {Folder, Mapping, Transformation, LineageNode}  # يلزم معرّفها قبل الإرسال
 
 
 def delete_results(upload_ids: list[int]) -> None:
     """حذف مباشر؛ حذف Django يحمّل ملايين الصفوف في الذاكرة ليتتبع علاقاتها."""
     with connection.cursor() as cursor:
-        for model in _DELETE_ORDER:
+        for model in (Finding, Check, *_DELETE_ORDER):
             table = connection.ops.quote_name(model._meta.db_table)
             cursor.execute(f"DELETE FROM {table} WHERE upload_id = ANY(%s)", [upload_ids])  # noqa: S608
 
@@ -54,57 +54,12 @@ def import_parsed(upload_id: int, parsed: ParsedFile) -> None:
     _Importer(upload_id).run(parsed)
 
 
-class _Writer:
-    """يجمع صفوف جدول واحد ويرسلها على دفعات."""
-
-    def __init__(self, model, upload_id: int) -> None:
-        self.model = model
-        self.upload_id = upload_id
-        self.rows: list[tuple] = []
-        meta = model._meta
-        columns = [f.column for f in meta.concrete_fields if f.column not in ("id", "upload_id")]
-        self.columns = columns
-        quote = connection.ops.quote_name
-        self.needs_id = model in _REFERENCED
-        prefix = ("id", "upload_id") if self.needs_id else ("upload_id",)
-        names = ", ".join(quote(c) for c in (*prefix, *columns))
-        self.sql = f"COPY {quote(meta.db_table)} ({names}) FROM STDIN"
-        self._ids: Iterator[int] = iter(())
-
-    def _next_id(self) -> int:
-        value = next(self._ids, None)
-        if value is None:
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    "SELECT nextval(pg_get_serial_sequence(%s, 'id')) FROM generate_series(1, %s)",
-                    [self.model._meta.db_table, 1000],
-                )
-                self._ids = iter([row[0] for row in cursor.fetchall()])
-            value = next(self._ids)
-        return value
-
-    def add(self, **values) -> int:
-        """يعيد معرّف الصف، أو 0 لجدول لا يشير إليه غيره."""
-        row_id = self._next_id() if self.needs_id else 0
-        prefix = (row_id, self.upload_id) if self.needs_id else (self.upload_id,)
-        self.rows.append((*prefix, *(values.pop(c) for c in self.columns)))
-        if values:
-            raise TypeError(f"{self.model.__name__}: {sorted(values)}")
-        if len(self.rows) >= _BATCH:
-            self.flush()
-        return row_id
-
-    def flush(self) -> None:
-        if self.rows:
-            with connection.cursor() as cursor, cursor.copy(self.sql) as copy:
-                for row in self.rows:
-                    copy.write_row(row)
-            self.rows.clear()
-
-
 class _Importer:
     def __init__(self, upload_id: int) -> None:
-        self.writers = {model: _Writer(model, upload_id) for model in _DELETE_ORDER}
+        self.writers = {
+            model: CopyWriter(model, upload_id, needs_id=model in _REFERENCED)
+            for model in _DELETE_ORDER
+        }
         self.definitions: dict[int, int] = {}  # id(كائن النواة) إلى معرّف الصف
 
     def add(self, model, **values) -> int:

@@ -1,0 +1,47 @@
+<div id="results">
+{% if findings %}
+<div class="page-head">
+  <p class="muted">{{ paginator.count }} مخالفة</p>
+  <a class="button" href="{% url 'rules:export' project.pk %}{% querystring page=None %}">تصدير Excel</a>
+</div>
+<form method="post" action="{% url 'rules:decide' project.pk %}{% querystring %}" id="decide">
+{% csrf_token %}
+<div class="table-wrap"><table class="top">
+  <thead><tr>{% if can_edit %}<th><input type="checkbox" id="pick-all" aria-label="اختيار كل الصفحة"></th>{% endif %}<th>الشدة</th><th>المخالفة</th><th>الموضع</th><th>الحالة</th></tr></thead>
+  <tbody>
+  {% for item in findings %}
+    <tr>
+      {% if can_edit %}<td><input type="checkbox" name="finding" value="{{ item.pk }}" aria-label="اختيار {{ item.object_name }}"></td>{% endif %}
+      <td><span class="badge severity-{{ item.severity }}">{{ item.get_severity_display }}</span></td>
+      <td>{{ item.message_text }}{% if item.field %}<br><span class="tech muted">{{ item.field }}</span>{% endif %}
+        {% if item.detail %}<br>{% if item.rule == "naming" %}<span class="muted">المعتمد</span> {% endif %}<span class="tech">{{ item.detail }}</span>{% endif %}</td>
+      <td>{% if item.instance_id %}<a class="tech" href="{% url 'inspector:instances' project.pk item.mapping_id %}?open={{ item.instance_id }}#instance-{{ item.instance_id }}">{{ item.object_name }}</a>
+        {% elif item.mapping_id and item.mapping_name == item.object_name %}<a class="tech" href="{% url 'inspector:lineage' project.pk item.mapping_id %}">{{ item.object_name }}</a>
+        {% else %}<span class="tech">{{ item.object_name|default:"(بلا اسم)" }}</span>{% endif %}
+        <br><span class="tech muted">{{ item.object_type }}</span>
+        <br><span class="tech muted">{{ item.folder }}{% if item.mapping_name and item.mapping_name != item.object_name %} / {{ item.mapping_name }}{% endif %}</span></td>
+      <td>{% if item.returned %}<span class="badge failed">عادت بعد معالجتها</span>{% else %}{{ item.get_status_display }}{% endif %}
+        {% with decision=item.decision %}{% if decision %}
+        {% if decision.reason %}<br><bdi>{{ decision.reason }}</bdi>{% endif %}
+        <br><span class="muted">{% if decision.decided_by %}<bdi>{{ decision.decided_by.display_name }}</bdi>، {% endif %}<bdi>{{ decision.decided_at|date:"Y-m-d" }}</bdi></span>
+        {% endif %}{% endwith %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% if can_edit %}
+<fieldset class="decision">
+  <legend>تغيير حالة المختار</legend>
+  <div>{{ decision_form.status.label_tag }}{{ decision_form.status }}</div>
+  <div class="wide">{{ decision_form.reason.label_tag }}{{ decision_form.reason }}<span class="helptext">إلزامي عند القبول.</span></div>
+  <label class="check">{{ decision_form.everything }} كل النتائج المطابقة للتصفية ({{ paginator.count }})</label>
+  <button class="primary">تطبيق</button>
+  <p class="helptext">«مقبولة» تسري على المخالفة نفسها في كل ملفات المشروع. «معالجة» تعود مفتوحة إن ظهرت في ملف يُرفع لاحقاً.</p>
+</fieldset>
+{% endif %}
+</form>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="empty"><h2>لا توجد مخالفات مطابقة</h2><p>غيّر خيارات التصفية، أو راجع <a href="{% url 'rules:list' project.pk %}">القواعد المفعّلة</a>.</p></div>
+{% endif %}
+</div>

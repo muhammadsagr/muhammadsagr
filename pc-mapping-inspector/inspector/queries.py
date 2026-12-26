@@ -1,19 +1,15 @@
 """قراءة النتائج المحفوظة وتجهيزها للعرض والرسم والتصدير."""
 
-import re
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 
 from django.db.models import Count
 
+from core.model import is_sql
+
 from .models import FieldLineage, Instance, LineageEdge, LineageNode, Mapping, Port
 
 MAX_GRAPH_NODES = 400
-
-_SQL_ATTRIBUTE = re.compile(
-    r"\bsql\b|user defined join|source filter|update override", re.IGNORECASE
-)
-_NOT_SQL = re.compile(r"sql type|sql mode|is .* sql", re.IGNORECASE)
 
 
 @dataclass
@@ -40,10 +36,6 @@ class Definition:
 
     def attribute(self, name: str) -> str:
         return next((v for n, v in self.attributes if n.casefold() == name.casefold()), "")
-
-
-def is_sql(name: str) -> bool:
-    return bool(_SQL_ATTRIBUTE.search(name)) and not _NOT_SQL.search(name)
 
 
 def definitions(mapping: Mapping) -> list[Definition]:

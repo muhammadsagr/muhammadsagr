@@ -10,6 +10,7 @@ from playwright.sync_api import expect
 
 from accounts.models import User
 from projects.models import Membership, Project, Role
+from rules.checks import check_upload
 from uploads import tasks
 from uploads.models import Upload
 
@@ -96,4 +97,27 @@ def test_upload_to_export(page, live_server, problems, tmp_path):
     expect(page.locator("h2").first).to_contain_text("CUSTOMERS.FIRST_NAME")
     expect(page.locator("#graph")).to_have_attribute("data-nodes", "2")
     expect(page.locator("table")).to_contain_text("DIM_CUSTOMER.FULL_NAME")
+
+    page.click("nav >> text=المخالفات")
+    row = page.locator("tr", has_text="حقول هدف بلا مصدر")
+    expect(row).to_contain_text("NOTES")
+    row.locator("[name=finding]").check()
+    page.click("button:has-text('تطبيق')")
+    expect(page.locator("#decision_reason:invalid")).to_have_count(1)  # القبول دون سبب لا يُرسل
+    page.fill("#decision_reason", "حقل محجوز")
+    page.click("button:has-text('تطبيق')")
+    expect(page.locator(".notice")).to_contain_text("تغيرت حالة 1")
+    page.select_option("[name=status] >> nth=0", "accepted")
+    expect(page.locator("#results tbody tr")).to_have_count(1)
+    expect(page.locator("#results")).to_contain_text("حقل محجوز")
+
+    page.click("nav >> text=القواعد")
+    page.click("text=وصف غائب")
+    page.uncheck("[name=enabled]")
+    page.click("text=حفظ القاعدة")
+    page.click("nav >> text=المخالفات")
+    expect(page.locator("#check-state")).to_contain_text("ينتظر هذا الملف الفحص")
+    check_upload(Upload.objects.get().pk)
+    expect(page.locator("#check-state .notice")).to_have_count(0, timeout=10_000)
+    expect(page.locator("#results")).to_contain_text("لا توجد مخالفات مطابقة")
     assert problems == []
