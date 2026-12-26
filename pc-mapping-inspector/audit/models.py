@@ -1,3 +1,5 @@
+import json
+
 from django.conf import settings
 from django.db import models
 
@@ -5,6 +7,7 @@ from django.db import models
 class Action(models.TextChoices):
     LOGIN = "login", "دخول"
     LOGIN_FAILED = "login_failed", "محاولة دخول فاشلة"
+    LOGIN_BLOCKED = "login_blocked", "إيقاف مؤقت لمحاولات الدخول"
     LOGOUT = "logout", "خروج"
     USER_CREATED = "user_created", "إنشاء مستخدم"
     USER_CHANGED = "user_changed", "تعديل مستخدم"
@@ -51,3 +54,10 @@ class AuditLog(models.Model):
 
     def __str__(self):
         return f"{self.get_action_display()} {self.target}".strip()
+
+    @property
+    def detail_rows(self) -> list[tuple[str, str]]:
+        return [
+            (name, value if isinstance(value, str) else json.dumps(value, ensure_ascii=False))
+            for name, value in self.details.items()
+        ]

@@ -9,9 +9,21 @@ from django.views.generic import CreateView, FormView, ListView, UpdateView
 from audit.models import Action
 from audit.services import record
 
-from .forms import UserCreateForm, UserUpdateForm
+from .forms import LoginForm, UserCreateForm, UserUpdateForm
 from .models import User
 from .permissions import AdminRequiredMixin
+
+
+class LoginView(auth_views.LoginView):
+    template_name = "accounts/login.html"
+    authentication_form = LoginForm
+    redirect_authenticated_user = True
+
+    def form_invalid(self, form):
+        response = super().form_invalid(form)
+        if form.throttled:
+            response.status_code = 429
+        return response
 
 
 class PasswordChangeView(auth_views.PasswordChangeView):

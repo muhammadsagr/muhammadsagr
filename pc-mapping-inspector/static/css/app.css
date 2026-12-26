@@ -187,3 +187,4 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .reasons { min-width: 16rem; margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: .1rem 1.25rem; }
 .changes td { overflow-wrap: anywhere; }
 @media (min-width: 60rem) { .changes { table-layout: fixed; } .changes th:nth-child(1) { width: 6.5rem; } .changes th:nth-child(2) { width: 17rem; } .changes .expr { min-width: 0; max-width: 100%; } }
+.nowrap { white-space: nowrap; }

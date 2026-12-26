@@ -20,7 +20,7 @@
     <a class="brand" href="{% url 'projects:list' %}"><bdi>PC Mapping Inspector</bdi></a>
     <nav aria-label="الرئيسية">
       <a href="{% url 'projects:list' %}">المشاريع</a>
-      {% if is_admin %}<a href="{% url 'users:list' %}">المستخدمون</a>{% endif %}
+      {% if is_admin %}<a href="{% url 'users:list' %}">المستخدمون</a><a href="{% url 'audit:log' %}">سجل التدقيق</a>{% endif %}
     </nav>
     <div class="account">
       <bdi>{{ user.display_name }}</bdi>

@@ -14,6 +14,6 @@ def record(request, action: Action, *, user=None, project=None, target="", **det
         project_name=project.name if project else "",
         target=str(target)[:200],
         details=details,
-        # عنوان الاتصال المباشر. لا يُقرأ X-Forwarded-For لأن العميل يستطيع تزويره.
+        # خلف nginx يضبطه ClientAddressMiddleware. لا يُقرأ X-Forwarded-For لأن العميل يزوّره.
         ip_address=(request.META.get("REMOTE_ADDR") or None) if request else None,
     )

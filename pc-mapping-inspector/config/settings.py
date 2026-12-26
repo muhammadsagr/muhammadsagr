@@ -48,14 +48,16 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "config.middleware.ClientAddressMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "config.middleware.SecurityHeadersMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
-    "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     # كل صفحة تتطلب الدخول ما لم تُستثنَ صراحةً.
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
+    # بعد فحص الدخول، لأنه يقرأ جسم الطلب: غير المسجل يُرد قبل استقبال ملفه.
+    "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -119,6 +121,12 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+if not DEBUG:
+    # اسم كل ملف يحمل بصمته، فيُحفظ في المتصفح دائماً ويتغير مع كل إصدار.
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"},
+    }
 STATIC_ROOT = env("STATIC_ROOT", str(BASE_DIR / "staticfiles"))
 
 # النقل الآمن مفعّل ما لم يُعطَّل صراحةً للتطوير المحلي على HTTP.
@@ -127,8 +135,9 @@ SECURE_SSL_REDIRECT = HTTPS_ONLY
 SESSION_COOKIE_SECURE = HTTPS_ONLY
 CSRF_COOKIE_SECURE = HTTPS_ONLY
 SECURE_HSTS_SECONDS = int(env("HSTS_SECONDS", "3600")) if HTTPS_ONLY else 0
-if env_bool("BEHIND_TLS_PROXY", False):
-    # لا يُفعَّل إلا خلف وكيل يكتب هذه الترويسة بنفسه ويحذف نسخة العميل.
+BEHIND_TLS_PROXY = env_bool("BEHIND_TLS_PROXY", False)
+if BEHIND_TLS_PROXY:
+    # لا يُفعَّل إلا خلف وكيل يكتب هذه الترويسة وX-Real-IP بنفسه فوق نسخة العميل.
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 SESSION_COOKIE_AGE = 60 * 60 * int(env("SESSION_HOURS", "8"))
@@ -136,6 +145,13 @@ SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
+# HSTS للنطاقات الفرعية والقائمة المسبقة قرار يخص نطاق الجهة كله، لا هذا التطبيق.
+SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
+
+# الدخول: محاولات فاشلة لحساب من عنوان واحد، ثم لكل الحسابات من العنوان نفسه.
+LOGIN_WINDOW_MINUTES = int(env("LOGIN_WINDOW_MINUTES", "15"))
+LOGIN_LIMIT = int(env("LOGIN_LIMIT", "5"))
+LOGIN_LIMIT_PER_IP = int(env("LOGIN_LIMIT_PER_IP", "50"))
 
 # الملفات المرفوعة: خارج المجلدات المنشورة، ولا يوجد مسار يقدّمها للمتصفح.
 UPLOAD_ROOT = Path(env("UPLOAD_ROOT", str(BASE_DIR / "var" / "uploads")))

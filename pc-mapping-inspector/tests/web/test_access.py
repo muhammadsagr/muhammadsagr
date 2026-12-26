@@ -13,7 +13,7 @@ from projects.access import Access, ProjectAccessMixin, access_level
 from projects.models import Membership, Project
 from uploads.models import Upload
 
-PUBLIC = {"login"}
+PUBLIC = {"login", "health"}
 ANY_USER = {"logout", "password_change", "projects:list"}
 
 

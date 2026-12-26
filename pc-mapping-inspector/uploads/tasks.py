@@ -7,6 +7,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from accounts.throttle import forget_old_failures
 from audit.models import Action
 from audit.services import record
 from comparisons.tasks import fail_stalled
@@ -106,13 +107,17 @@ def delete_project(project_id: int) -> None:
     project.delete()
 
 
+def fail_interrupted(started_before) -> int:
+    """لا يُعاد التحليل تلقائياً: ملف يُسقط العامل كان سيسقطه في كل مرة."""
+    stuck = Upload.objects.filter(status=Status.PROCESSING, started_at__lt=started_before)
+    return stuck.update(status=Status.FAILED, error=STALLED, finished_at=timezone.now())
+
+
 def maintenance() -> None:
     """كل 10 دقائق: ما انقطع، وما انتهت مدة حفظه، وما لم يكتمل حذفه."""
     now = timezone.now()
     stalled = now - timedelta(minutes=settings.PROCESSING_TIMEOUT_MINUTES + 5)
-    Upload.objects.filter(status=Status.PROCESSING, started_at__lt=stalled).update(
-        status=Status.FAILED, error=STALLED, finished_at=now
-    )
+    fail_interrupted(stalled)
 
     expired = Upload.objects.filter(
         status__in=[Status.DONE, Status.FAILED],
@@ -132,6 +137,7 @@ def maintenance() -> None:
 
     queue_outdated()
     fail_stalled(stalled)
+    forget_old_failures()
 
     orphans = storage.names_older_than(24 * 3600)
     for name in orphans - set(Upload.objects.values_list("stored_name", flat=True)):

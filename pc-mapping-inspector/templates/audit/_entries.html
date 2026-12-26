@@ -1,0 +1,26 @@
+{% load tz %}{% get_current_timezone as zone %}<div id="results">
+{% if object_list %}
+<div class="page-head">
+  <p class="muted">{{ paginator.count }} حدث. الأوقات بتوقيت <bdi>{{ zone }}</bdi></p>
+  <a class="button" href="{% url 'audit:export' %}{% querystring page=None %}">تصدير Excel</a>
+</div>
+<div class="table-wrap"><table class="top">
+  <thead><tr><th>الوقت</th><th>الحدث</th><th>المستخدم</th><th>المشروع</th><th>العنصر</th><th>العنوان</th></tr></thead>
+  <tbody>
+  {% for entry in object_list %}
+    <tr>
+      <td><span class="tech nowrap">{{ entry.created_at|date:"Y-m-d H:i:s" }}</span></td>
+      <td>{{ entry.get_action_display }}</td>
+      <td>{% if entry.username %}<span class="tech">{{ entry.username }}</span>{% elif entry.action == "file_expired" %}<span class="muted">النظام</span>{% else %}<span class="muted">غير مسجل</span>{% endif %}</td>
+      <td><bdi>{{ entry.project_name|default:"—" }}</bdi></td>
+      <td><span class="tech">{{ entry.target|default:"—" }}</span>{% if entry.details %}<details><summary>التفاصيل</summary><ul class="nodes">{% for name, value in entry.detail_rows %}<li><span class="tech">{{ name }}: {{ value }}</span></li>{% endfor %}</ul></details>{% endif %}</td>
+      <td><span class="tech">{{ entry.ip_address|default:"—" }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="empty"><h2>لا توجد أحداث مطابقة</h2><p>غيّر نص البحث أو التاريخ أو نوع الحدث.</p></div>
+{% endif %}
+</div>

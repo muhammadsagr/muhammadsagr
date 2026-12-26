@@ -1,10 +1,35 @@
 from django import forms
-from django.contrib.auth.forms import BaseUserCreationForm
+from django.conf import settings
+from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm
 
 from .models import User
+from .throttle import LoginGuard
 
 ADMIN_LABEL = "مدير النظام (Admin)"
 ADMIN_HELP = "يدير المستخدمين والمشاريع، ويصل إلى كل المشاريع."
+
+
+class LoginForm(AuthenticationForm):
+    throttled = False
+
+    def clean(self):
+        username = self.cleaned_data.get("username")
+        if not username or not self.cleaned_data.get("password"):
+            return super().clean()
+        guard = LoginGuard(self.request, username)
+        if not guard.allows():
+            self.throttled = True
+            raise forms.ValidationError(
+                "أُوقفت محاولات الدخول مؤقتاً لكثرتها. "
+                f"حاول بعد {settings.LOGIN_WINDOW_MINUTES} دقيقة، أو تواصل مع مدير النظام."
+            )
+        try:
+            data = super().clean()
+        except forms.ValidationError:
+            guard.failed()
+            raise
+        guard.succeeded()
+        return data
 
 
 class UserCreateForm(BaseUserCreationForm):

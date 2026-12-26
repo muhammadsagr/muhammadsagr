@@ -1,0 +1,51 @@
+# يستبدل مدخل nginx المتغيرات المكتوبة بأقواس عند التشغيل.
+
+# عنوان web يتغير عند إعادة إنشاء الحاوية، فيُسأل عنه DNS الداخلي دورياً.
+resolver 127.0.0.11 valid=5s ipv6=off;
+upstream web {
+    zone web 64k;
+    server web:8000 resolve;
+}
+
+server {
+    listen 8080 default_server;
+    location / {
+        return 301 https://$host${HTTPS_SUFFIX}$request_uri;
+    }
+}
+
+server {
+    listen 8443 ssl default_server;
+    http2 on;
+    ssl_certificate /etc/nginx/certs/tls.crt;
+    ssl_certificate_key /etc/nginx/certs/tls.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:tls:10m;
+    ssl_session_tickets off;
+
+    client_max_body_size 1m;
+
+    location = /nginx-health {
+        access_log off;
+        return 200;
+    }
+
+    location /static/ {
+        alias /srv/static/;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        add_header X-Content-Type-Options nosniff;
+        gzip on;
+        gzip_types text/css application/javascript;
+    }
+
+    location ~ ^/projects/[0-9]+/uploads/new/$ {
+        client_max_body_size ${UPLOAD_BODY_MB}m;
+        proxy_pass http://web;
+        include /etc/nginx/proxy_headers;
+    }
+
+    location / {
+        proxy_pass http://web;
+        include /etc/nginx/proxy_headers;
+    }
+}

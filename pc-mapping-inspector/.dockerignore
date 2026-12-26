@@ -1,0 +1,17 @@
+# كل شيء مستبعد إلا ما يحتاجه التشغيل، فلا يدخل الصورة سر أو ملف مرفوع
+*
+!manage.py
+!requirements.txt
+!accounts
+!audit
+!comparisons
+!config
+!core
+!deploy
+!inspector
+!projects
+!rules
+!static
+!templates
+!uploads
+**/__pycache__

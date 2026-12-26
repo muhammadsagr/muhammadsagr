@@ -1,0 +1,4 @@
+# مساحة لبقية النموذج، كي يعرض التطبيق رسالته للملف الذي يتجاوز الحد بقليل
+export UPLOAD_BODY_MB=$((${UPLOAD_MAX_MB:-200} + 1))
+# عنوان التحويل من HTTP يذكر المنفذ إن لم يكن 443
+if [ "${HTTPS_PORT:-443}" = 443 ]; then export HTTPS_SUFFIX=; else export HTTPS_SUFFIX=":$HTTPS_PORT"; fi

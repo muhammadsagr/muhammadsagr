@@ -6,6 +6,13 @@ from .models import Action
 from .services import record
 
 
+def known_username(username: str) -> str:
+    """الاسم إن كان حساباً قائماً، وإلا فارغ: قد يكتب المستخدم كلمة مروره في حقل الاسم."""
+    users = get_user_model().objects
+    known = "\x00" not in username and users.filter(username=username).exists()
+    return username if known else ""
+
+
 @receiver(user_logged_in)
 def on_login(request, user, **kwargs):
     record(request, Action.LOGIN, user=user)
@@ -19,8 +26,5 @@ def on_logout(request, user, **kwargs):
 
 @receiver(user_login_failed)
 def on_login_failed(credentials, request=None, **kwargs):
-    # يُحفظ الاسم إذا كان حساباً قائماً فقط، فقد يكتب المستخدم كلمة مروره في حقل الاسم.
-    model = get_user_model()
-    username = str(credentials.get(model.USERNAME_FIELD) or "")
-    known = "\x00" not in username and model.objects.filter(username=username).exists()
-    record(request, Action.LOGIN_FAILED, target=username if known else "")
+    username = str(credentials.get(get_user_model().USERNAME_FIELD) or "")
+    record(request, Action.LOGIN_FAILED, target=known_username(username))
